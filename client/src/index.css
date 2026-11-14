@@ -1,0 +1,401 @@
+
+/* Reusable Button Component */
+
+.button {
+  padding: 11px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.button-primary {
+  background-color: #245c45;
+  color: #ffffff;
+}
+
+/* //input.jsx */
+.button-primary:hover {
+  background-color: #194632;
+}
+
+.button-secondary {
+  background-color: #e9efe9;
+  color: #245c45;
+}
+
+.button-outline {
+  background-color: transparent;
+  border-color: #245c45;
+  color: #245c45;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.input-group label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #343a35;
+}
+
+.input-field {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d6ddd7;
+  border-radius: 8px;
+  background-color: #fffefa;
+  font-size: 14px;
+  font-family: inherit;
+  color: #343a35;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.input-field:focus {
+  border-color: #245c45;
+  box-shadow: 0 0 0 3px rgba(36, 92, 69, 0.1);
+}
+
+.input-field::placeholder {
+  color: #9ca59d;
+}
+
+/* for card.jsx */
+
+.card {
+  background: #fffefa;
+  border: 1px solid #e3e8e3;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+/* for badges */
+
+.badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-approved,
+.badge-active {
+  background: #e5f2e9;
+  color: #245c45;
+}
+
+.badge-pending {
+  background: #fff3d9;
+  color: #936515;
+}
+
+.badge-rejected {
+  background: #fce8e6;
+  color: #b33a32;
+}
+
+.badge-default {
+  background: #eef0ed;
+  color: #555d57;
+}
+
+
+/* loginpage */
+
+.login-page {
+  min-height: 100vh;
+  background: #f7f8f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-heading {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.brand-mark {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #245c45;
+  color: white;
+  border-radius: 10px;
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.login-heading h1 {
+  font-size: 24px;
+  color: #26352c;
+  margin: 0;
+}
+
+.login-heading p,
+.login-description {
+  color: #7a847c;
+  font-size: 14px;
+}
+
+.login-card h2 {
+  color: #26352c;
+  font-size: 21px;
+  margin: 0 0 8px;
+}
+
+.login-description {
+  margin-bottom: 24px;
+}
+
+.login-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-button {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.login-footer {
+  text-align: center;
+  color: #929a93;
+  font-size: 12px;
+  margin-top: 24px;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 18px;
+  }
+}
+
+
+
+/* empdashboard */
+
+/* TEAM TARKA - SAFARI EARTH PALETTE */
+
+:root {
+  --color-sand: #E7D8B1;
+  --color-ochre: #C8B07A;
+  --color-olive: #7A7F3A;
+  --color-forest: #4B5C43;
+  --color-earth: #2B332D;
+  --color-cream: #F1E9D5;
+  --color-muted: #77765F;
+}
+
+/* DASHBOARD LAYOUT */
+
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-sand);
+  color: var(--color-earth);
+  font-family: Arial, sans-serif;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  width: 250px;
+  min-height: 100vh;
+  background: var(--color-forest);
+  color: var(--color-sand);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 45px;
+}
+
+.sidebar-brand h2 {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--color-cream);
+}
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  background: var(--color-ochre);
+  color: var(--color-earth);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 21px;
+}
+
+.sidebar-label {
+  font-size: 11px;
+  color: var(--color-ochre);
+  letter-spacing: 2px;
+  margin-bottom: 15px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: var(--color-cream);
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: var(--color-olive);
+  color: #FFFFFF;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  color: var(--color-sand);
+  font-size: 13px;
+  border-top: 1px solid rgba(231, 216, 177, 0.2);
+  padding-top: 18px;
+}
+
+/* MAIN CONTENT */
+
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  padding: 35px 40px;
+  background: var(--color-sand);
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.dashboard-header h1 {
+  font-size: 28px;
+  margin: 0 0 8px;
+  color: var(--color-earth);
+}
+
+.dashboard-header p {
+  color: var(--color-muted);
+  margin: 0;
+  font-size: 14px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--color-earth);
+}
+
+.profile-avatar {
+  width: 42px;
+  height: 42px;
+  background: var(--color-ochre);
+  color: var(--color-earth);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+/* DASHBOARD CONTENT */
+
+.dashboard-content h2 {
+  font-size: 21px;
+  margin-bottom: 8px;
+  color: var(--color-earth);
+}
+
+.dashboard-content p {
+  color: var(--color-muted);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 190px;
+    padding: 20px 12px;
+  }
+
+  .dashboard-main {
+    padding: 24px 18px;
+  }
+
+  .dashboard-header {
+    align-items: flex-start;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: auto;
+    min-height: auto;
+  }
+
+  .sidebar-brand {
+    margin-bottom: 20px;
+  }
+
+  .sidebar-nav {
+    gap: 4px;
+  }
+
+  .dashboard-main {
+    padding: 22px 16px;
+  }
+}
