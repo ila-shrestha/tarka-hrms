@@ -18,7 +18,7 @@ function Login({ onLogin }) {
       <div className="login-container">
 
         <div className="login-heading">
-          <h1>PARAGON</h1>
+          <h1>Synergy</h1>
           <h3>An Outstanding Way to Excellence</h3>
           <p>Human Resource Management System</p>
         </div>
@@ -57,7 +57,7 @@ function Login({ onLogin }) {
         </Card>
 
         <p className="login-footer">
-          © Paragon. All rights reserved.
+          © synergy. All rights reserved.
         </p>
 
       </div>
