@@ -7,7 +7,13 @@ import Login from "../pages/Login";
 export default function Home() {
   const router = useRouter();
 
-  return (
-    <Login onLogin={() => router.push("/employee/dashboard")} />
-  );
+  function handleLogin(data) {
+    sessionStorage.setItem("token", data.token);
+    sessionStorage.setItem("user", JSON.stringify(data.user));
+
+    router.push("/employee/dashboard");
+  }
+
+  return <Login onLogin={handleLogin} />;
 }
+
