@@ -399,3 +399,183 @@ DROP TRIGGER IF EXISTS trg_leave_request_sync_balance ON leave_requests;
 CREATE TRIGGER trg_leave_request_sync_balance
     AFTER INSERT OR UPDATE ON leave_requests
     FOR EACH ROW EXECUTE FUNCTION leave_request_sync_balance();
+
+-- =====================================================================
+-- Day 4: performance (review cycles, reviews, feedback) and reports
+-- =====================================================================
+
+-- 15. review_cycles: a review period such as "2026 Q4"
+CREATE TABLE IF NOT EXISTS review_cycles (
+    id               SERIAL PRIMARY KEY,
+    organization_id  INTEGER      NOT NULL REFERENCES organizations(id),
+    name             VARCHAR(100) NOT NULL,
+    start_date       DATE         NOT NULL,
+    end_date         DATE         NOT NULL,
+    status           VARCHAR(10)  NOT NULL DEFAULT 'open'
+                     CHECK (status IN ('open', 'closed')),
+    created_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+
+    UNIQUE (organization_id, name),
+    UNIQUE (id, organization_id),
+    CHECK (end_date >= start_date)
+);
+
+-- 16. performance_reviews: one review per employee per cycle
+CREATE TABLE IF NOT EXISTS performance_reviews (
+    id               SERIAL PRIMARY KEY,
+    organization_id  INTEGER     NOT NULL REFERENCES organizations(id),
+    cycle_id         INTEGER     NOT NULL,
+    employee_id      INTEGER     NOT NULL,
+    reviewer_id      INTEGER     NOT NULL,
+    rating           SMALLINT    CHECK (rating BETWEEN 1 AND 5),
+    summary          TEXT,
+    status           VARCHAR(20) NOT NULL DEFAULT 'draft'
+                     CHECK (status IN ('draft', 'submitted', 'acknowledged')),
+    submitted_at     TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (id, organization_id),
+    -- one review per employee per cycle
+    UNIQUE (cycle_id, employee_id),
+    FOREIGN KEY (cycle_id, organization_id)
+        REFERENCES review_cycles (id, organization_id),
+    FOREIGN KEY (employee_id, organization_id)
+        REFERENCES employees (id, organization_id),
+    FOREIGN KEY (reviewer_id, organization_id)
+        REFERENCES employees (id, organization_id),
+    -- nobody reviews themselves
+    CHECK (reviewer_id <> employee_id),
+    -- a draft may be incomplete; a submitted review needs a rating and a time
+    CHECK (status = 'draft' OR (rating IS NOT NULL AND submitted_at IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_employee ON performance_reviews (employee_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_org_cycle ON performance_reviews (organization_id, cycle_id);
+
+-- 17. feedback: short notes one employee gives another, any time
+CREATE TABLE IF NOT EXISTS feedback (
+    id                SERIAL PRIMARY KEY,
+    organization_id   INTEGER     NOT NULL REFERENCES organizations(id),
+    from_employee_id  INTEGER     NOT NULL,
+    to_employee_id    INTEGER     NOT NULL,
+    category          VARCHAR(20) NOT NULL DEFAULT 'general'
+                      CHECK (category IN ('praise', 'improvement', 'general')),
+    message           TEXT        NOT NULL CHECK (length(btrim(message)) > 0),
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    FOREIGN KEY (from_employee_id, organization_id)
+        REFERENCES employees (id, organization_id),
+    FOREIGN KEY (to_employee_id, organization_id)
+        REFERENCES employees (id, organization_id),
+    -- no feedback to yourself
+    CHECK (from_employee_id <> to_employee_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_to ON feedback (to_employee_id);
+
+-- ---------------------------------------------------------------------
+-- REPORT VIEWS. Every view has organization_id: the API must always add
+--   WHERE organization_id = <the logged-in user's organization>
+-- ---------------------------------------------------------------------
+
+-- Headcount by department
+CREATE OR REPLACE VIEW report_headcount_by_department AS
+SELECT
+    organization_id,
+    COALESCE(department, 'Unassigned') AS department,
+    COUNT(*) AS total_employees,
+    COUNT(*) FILTER (WHERE status = 'active') AS active_employees
+FROM employees
+GROUP BY organization_id, COALESCE(department, 'Unassigned');
+
+-- Hours worked per employee per month (finished sessions only)
+CREATE OR REPLACE VIEW report_monthly_hours AS
+SELECT
+    h.organization_id,
+    h.employee_id,
+    e.full_name,
+    date_trunc('month', h.started_at)::date AS month,
+    COUNT(*) AS sessions,
+    ROUND(SUM(h.worked_hours), 2) AS worked_hours,
+    ROUND(SUM(h.break_hours), 2) AS break_hours
+FROM work_session_hours h
+JOIN employees e ON e.id = h.employee_id AND e.organization_id = h.organization_id
+WHERE NOT h.is_open
+GROUP BY h.organization_id, h.employee_id, e.full_name, date_trunc('month', h.started_at);
+
+-- Leave allocated, used, remaining and still pending, per employee and type
+CREATE OR REPLACE VIEW report_leave_usage AS
+SELECT
+    b.organization_id,
+    b.employee_id,
+    e.full_name,
+    lt.name AS leave_type,
+    b.year,
+    b.allocated_days,
+    b.used_days,
+    b.remaining_days,
+    COALESCE((
+        SELECT SUM(r.days)
+        FROM leave_requests r
+        WHERE r.employee_id = b.employee_id
+          AND r.leave_type_id = b.leave_type_id
+          AND r.status = 'pending'
+          AND EXTRACT(YEAR FROM r.start_date) = b.year
+    ), 0) AS pending_days
+FROM leave_balances b
+JOIN employees e ON e.id = b.employee_id AND e.organization_id = b.organization_id
+JOIN leave_types lt ON lt.id = b.leave_type_id AND lt.organization_id = b.organization_id;
+
+-- Task completion per employee
+CREATE OR REPLACE VIEW report_task_completion AS
+SELECT
+    a.organization_id,
+    a.employee_id,
+    e.full_name,
+    COUNT(*) AS total_tasks,
+    COUNT(*) FILTER (WHERE a.status = 'done') AS done_tasks,
+    COUNT(*) FILTER (WHERE a.status = 'in_progress') AS in_progress_tasks,
+    COUNT(*) FILTER (WHERE a.status = 'todo') AS todo_tasks,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE a.status = 'done') / COUNT(*), 1) AS completion_rate
+FROM task_assignments a
+JOIN employees e ON e.id = a.employee_id AND e.organization_id = a.organization_id
+GROUP BY a.organization_id, a.employee_id, e.full_name;
+
+-- Task completion for a whole organization (the PRD's "task completion rate")
+CREATE OR REPLACE VIEW report_task_completion_org AS
+SELECT
+    organization_id,
+    COUNT(*) AS total_tasks,
+    COUNT(*) FILTER (WHERE status = 'done') AS done_tasks,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'done') / COUNT(*), 1) AS completion_rate
+FROM task_assignments
+GROUP BY organization_id;
+
+-- Average rating per employee (submitted and acknowledged reviews only)
+CREATE OR REPLACE VIEW employee_performance_summary AS
+SELECT
+    r.organization_id,
+    r.employee_id,
+    e.full_name,
+    e.department,
+    COUNT(*) AS reviews_count,
+    ROUND(AVG(r.rating), 2) AS average_rating
+FROM performance_reviews r
+JOIN employees e ON e.id = r.employee_id AND e.organization_id = r.organization_id
+WHERE r.status IN ('submitted', 'acknowledged')
+GROUP BY r.organization_id, r.employee_id, e.full_name, e.department;
+
+-- Average rating per department per review cycle
+CREATE OR REPLACE VIEW report_rating_by_department AS
+SELECT
+    r.organization_id,
+    c.id AS cycle_id,
+    c.name AS cycle_name,
+    COALESCE(e.department, 'Unassigned') AS department,
+    COUNT(*) AS review_count,
+    ROUND(AVG(r.rating), 2) AS average_rating
+FROM performance_reviews r
+JOIN review_cycles c ON c.id = r.cycle_id AND c.organization_id = r.organization_id
+JOIN employees e ON e.id = r.employee_id AND e.organization_id = r.organization_id
+WHERE r.status IN ('submitted', 'acknowledged')
+GROUP BY r.organization_id, c.id, c.name, COALESCE(e.department, 'Unassigned');
