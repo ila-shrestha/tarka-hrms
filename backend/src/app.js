@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import pool from './config/db.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import { authenticateToken } from './middlewares/auth.middleware.js';
 
 const app = express();
 
@@ -38,6 +39,14 @@ app.get('/api/health/db', async (req, res) => {
       error: error.message,
     });
   }
+});
+
+// Protected test route
+app.get('/api/protected', authenticateToken, (req, res) => {
+  res.status(200).json({
+    message: 'You have accessed a protected route!',
+    user: req.user,
+  });
 });
 
 export default app;
