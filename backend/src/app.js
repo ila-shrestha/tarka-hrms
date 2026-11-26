@@ -2,7 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import pool from './config/db.js';
 import authRoutes from './modules/auth/auth.routes.js';
-import { authenticateToken } from './middlewares/auth.middleware.js';
+import { authenticateToken } from './middlewares/auth.js';
+import { authorizeRoles } from './middlewares/authorize-roles.js';
 
 const app = express();
 
@@ -45,6 +46,14 @@ app.get('/api/health/db', async (req, res) => {
 app.get('/api/protected', authenticateToken, (req, res) => {
   res.status(200).json({
     message: 'You have accessed a protected route!',
+    user: req.user,
+  });
+});
+
+// Role-based authorization test route
+app.get('/api/admin-test', authenticateToken, authorizeRoles('hr_admin'), (req, res) => {
+  res.status(200).json({
+    message: 'Welcome, HR Admin!',
     user: req.user,
   });
 });
