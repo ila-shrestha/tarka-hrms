@@ -992,7 +992,7 @@
 .daily-log-date-control label svg { color:#459f91; }
 .daily-log-date-control input { width:132px; border:0; background:transparent; color:#314b43; font:inherit; font-size:11px; outline:0; }
 .daily-log-date-control .ui-button { min-height:28px; padding:0 8px; font-size:10px; }
-.activity-overview-card { overflow:visible; margin-bottom:22px; border-color:#e3ebe6; padding:21px 23px 15px; background:#fff; }
+.activity-overview-card { overflow:visible; margin-bottom:22px; border-color:#9bcfc4; padding:21px 23px 15px; background:linear-gradient(120deg,#d8eeea 0%,#e5f1e9 58%,#edf2d9 100%); box-shadow:0 12px 30px rgba(31,91,78,.09); }
 .activity-overview-header { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:16px; padding:0; }
 .activity-heading-kicker { display:flex; align-items:center; gap:6px; margin-bottom:8px; color:#27887d; font-size:9px; font-weight:750; letter-spacing:.16em; }
 .activity-overview-header .ui-card-title { font-size:17px; }
@@ -1004,11 +1004,11 @@
 .activity-ring { position:relative; width:138px; height:138px; flex:none; }
 .activity-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
 .activity-ring-track,.activity-ring-value { fill:none; stroke-width:7; }
-.activity-ring-track { stroke:#edf2ef; }
+.activity-ring-track { stroke:#c5ddd5; }
 .activity-ring-value { stroke-linecap:round; transition:stroke-dashoffset .6s cubic-bezier(.2,.75,.25,1); }
 .activity-ring-copy { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center; }
 .activity-ring-copy strong { color:#29463f; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:16px; font-weight:650; font-variant-numeric:tabular-nums; letter-spacing:-.05em; }
-.activity-ring-copy span { color:#83938b; font-size:9px; font-weight:600; }
+.activity-ring-copy span { color:#526d64; font-size:9px; font-weight:650; }
 .activity-metrics { display:grid; grid-template-columns:1fr 1fr; gap:9px 22px; }
 .activity-metric { display:flex; align-items:center; gap:10px; min-width:0; padding:6px 0; }
 .metric-icon { display:grid; width:34px; height:34px; flex:none; place-items:center; border-radius:11px; }
@@ -1016,21 +1016,22 @@
 .activity-metric div { display:grid; min-width:0; gap:3px; }
 .activity-metric strong { overflow:hidden; color:#38534a; font-size:11px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
 .activity-metric span:not(.metric-icon) { color:#8b9a93; font-size:9px; }
-.activity-unallocated { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:3px; border-top:1px solid #edf1ee; padding-top:11px; color:#84938d; font-size:10px; }
+.activity-unallocated { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:3px; border-top:1px solid #c8ddd5; padding-top:11px; color:#526d64; font-size:10px; }
 .activity-unallocated strong { color:#507068; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; font-variant-numeric:tabular-nums; }
 .activity-blocked { grid-column:1/-1; margin:0; color:#b36b58; font-size:10px; }
-.activity-source-note { display:flex; align-items:center; gap:7px; margin:13px 0 0; border-top:1px solid #eef2ef; padding-top:11px; color:#91a099; font-size:9px; }
+.activity-source-note { display:flex; align-items:center; gap:7px; margin:13px 0 0; border-top:1px solid #c8ddd5; padding-top:11px; color:#607970; font-size:9px; }
 .activity-source-note svg { flex:none; color:#57a99c; }
 .daily-log-body { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(270px,.72fr); align-items:start; gap:20px; }
 .daily-log-tasks,.daily-log-notes { min-width:0; }
 .daily-log-section-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:2px 0 13px; }
 .daily-log-section-heading h2 { margin:6px 0 4px; color:#28463e; font-size:18px; font-weight:650; letter-spacing:-.03em; }
 .daily-log-section-heading p { margin:0; color:#83938b; font-size:10px; }
-.add-task-button { min-height:35px; border-color:#cfe2db; color:#328878; font-size:11px; }
+.add-task-button { min-height:35px; border-color:#a8d2c6; background:#dff0e9; color:#226f62; font-size:11px; box-shadow:0 2px 7px rgba(35,112,96,.07); }
+.add-task-button:hover { border-color:#83bfae; background:#d1e9df; }
 .task-entry-list { display:grid; gap:12px; }
-.task-entry-card { border-color:#e4ece7; padding:0; box-shadow:0 5px 18px rgba(29,64,52,.035); }
+.task-entry-card { border-color:#c8ddd5; padding:0; background:#e8f2ed; box-shadow:0 6px 18px rgba(29,64,52,.065); }
 .task-entry-header { display:flex; grid-template-columns:none; flex-direction:row; align-items:center; gap:10px; padding:13px 15px 10px; }
-.task-entry-number { display:grid; width:28px; height:28px; flex:none; place-items:center; border:1px solid #d9e9e1; border-radius:9px; background:#f2f8f4; color:#438677; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; font-weight:700; }
+.task-entry-number { display:grid; width:28px; height:28px; flex:none; place-items:center; border:1px solid #b9d9ce; border-radius:9px; background:#d6eae1; color:#286f62; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; font-weight:700; }
 .task-entry-heading { display:flex; flex:1; align-items:center; gap:9px; min-width:0; }
 .task-entry-heading .ui-card-title { font-size:12px; }
 .task-entry-heading .ui-badge { min-height:18px; font-size:9px; }
@@ -1039,9 +1040,9 @@
 .task-entry-content { display:grid; gap:11px; padding:0 15px 15px; }
 .task-fields-row { display:grid; grid-template-columns:minmax(0,1fr) 142px; gap:11px; }
 .log-field { display:grid; min-width:0; gap:5px; }
-.log-field label,.workflow-card label { color:#70827a; font-size:10px; font-weight:650; }
-.log-field input,.log-field textarea,.log-field select,.log-notes-card textarea,.workflow-select-wrap select,.session-time-control select { width:100%; box-sizing:border-box; border:1px solid #e1eae5; border-radius:8px; padding:9px 10px; background:#fcfdfc; color:#344f46; font:inherit; font-size:11px; outline:none; transition:border-color .15s,box-shadow .15s; }
-.log-field input::placeholder,.log-field textarea::placeholder,.log-notes-card textarea::placeholder { color:#a5b2ac; }
+.log-field label,.workflow-card label { color:#49645a; font-size:10px; font-weight:700; }
+.log-field input,.log-field textarea,.log-field select,.log-notes-card textarea,.workflow-select-wrap select,.session-time-control select { width:100%; box-sizing:border-box; border:1px solid #c7d9d0; border-radius:8px; padding:9px 10px; background:#f7fbf8; color:#29473d; font:inherit; font-size:11px; outline:none; transition:border-color .15s,box-shadow .15s; }
+.log-field input::placeholder,.log-field textarea::placeholder,.log-notes-card textarea::placeholder { color:#72877d; }
 .log-field input:focus,.log-field textarea:focus,.log-field select:focus,.log-notes-card textarea:focus,.workflow-select-wrap select:focus,.session-time-control select:focus { border-color:#81c5b8; box-shadow:0 0 0 3px rgba(64,183,165,.12); }
 .log-field textarea,.log-notes-card textarea { resize:vertical; line-height:1.5; }
 .entry-time-row { border-top:1px solid #edf1ee; padding-top:10px; }
@@ -1058,22 +1059,23 @@
 .manual-time-control { display:flex; align-items:center; gap:7px; color:#82938b; font-size:10px; }
 .manual-time-control input { width:74px; border:1px solid #e1eae5; border-radius:7px; padding:7px 8px; background:#fcfdfc; color:#344f46; font:inherit; font-size:10px; }
 .manual-time-control strong { margin-left:auto; }
-.daily-log-empty-state { border:1px dashed #cddfd6; background:#f9fcfa; box-shadow:none; }
+.daily-log-empty-state { border:1px dashed #9dcbbd; background:#e7f3ed; box-shadow:none; }
 .daily-log-empty-state .ui-card-content { display:flex; flex-direction:column; align-items:center; padding:32px 24px; text-align:center; }
 .empty-log-icon { display:grid; width:42px; height:42px; place-items:center; border-radius:14px; background:#e6f4ef; color:#3c9988; }
-.daily-log-empty-state h3 { margin:11px 0 4px; color:#345148; font-size:13px; }
-.daily-log-empty-state p { max-width:390px; margin:0 0 13px; color:#83938b; font-size:10px; line-height:1.55; }
+.daily-log-empty-state h3 { margin:11px 0 4px; color:#294b40; font-size:13px; }
+.daily-log-empty-state p { max-width:390px; margin:0 0 13px; color:#566f64; font-size:10px; line-height:1.55; }
 .daily-log-empty-state .ui-button { min-height:34px; font-size:10px; }
 .daily-log-notes { display:grid; gap:12px; }
-.log-notes-card { padding:0; border-color:#e4ece7; }
+.log-notes-card { padding:0; border-color:#e6d7bd; background:#f6f0e4; }
+.log-notes-card:has(.notes-icon-tomorrow) { border-color:#cbd5ec; background:#eaf0fa; }
 .log-notes-header { display:flex; flex-direction:row; align-items:center; gap:10px; padding:14px 15px 9px; }
 .notes-icon { display:grid; width:31px; height:31px; flex:none; place-items:center; border-radius:10px; }
 .notes-icon-blockers { background:#fff2e9; color:#c2834e; }.notes-icon-tomorrow { background:#edf1ff; color:#6c7dc2; }
-.log-notes-header .ui-card-title { font-size:12px; }.log-notes-header .ui-card-description { font-size:9px; line-height:1.45; }
+.log-notes-header .ui-card-title { color:#3a4d43; font-size:12px; }.log-notes-header .ui-card-description { color:#65776e; font-size:9px; line-height:1.45; }
 .log-notes-card .ui-card-content { padding:0 15px 12px; }
 .log-notes-card textarea { min-height:92px; padding:9px; font-size:10px; }
 .note-character-count { margin-top:4px; color:#a1aea7; font-size:9px; text-align:right; }
-.workflow-card { padding:0; border-color:#e4ece7; background:#fbfcfb; box-shadow:none; }
+.workflow-card { padding:0; border-color:#cbd9cf; background:#eaf1e8; box-shadow:none; }
 .workflow-card .ui-card-content { padding:15px; }
 .workflow-card-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:13px; }
 .workflow-card-heading h3 { margin:5px 0 0; color:#365148; font-size:12px; }
@@ -1094,3 +1096,53 @@
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media(max-width:900px) { .activity-overview-content { grid-template-columns:1fr; gap:18px; }.activity-rings { justify-content:flex-start; }.daily-log-body { grid-template-columns:1fr; }.daily-log-notes { grid-template-columns:1fr 1fr; }.workflow-card { grid-column:1/-1; }.daily-log-column-skeletons { grid-template-columns:1fr; }.daily-log-notes-skeleton { display:none; } }
 @media(max-width:600px) { .daily-log-page { padding:23px 14px 25px; }.daily-log-heading { align-items:flex-start; flex-direction:column; gap:13px; }.daily-log-date-control { width:100%; box-sizing:border-box; justify-content:space-between; }.activity-overview-card { padding:17px 15px 13px; }.activity-overview-header { align-items:flex-start; }.activity-rings { justify-content:space-around; gap:10px; }.activity-ring { width:119px; height:119px; }.activity-overview-content { grid-template-columns:minmax(0,1fr); }.activity-metrics { gap:5px 10px; }.daily-log-section-heading { align-items:flex-start; flex-direction:column; }.task-fields-row { grid-template-columns:1fr; }.task-status-field { max-width:180px; }.task-entry-card { border-radius:13px; }.daily-log-notes { grid-template-columns:1fr; }.workflow-card { grid-column:auto; }.daily-log-footer { align-items:stretch; flex-direction:column; margin-right:-14px; margin-left:-14px; padding:11px 14px; }.daily-log-actions { justify-content:flex-end; }.daily-log-save-copy small { max-width:100%; line-height:1.45; } }
+
+/* Daily log contrast and readable type */
+.daily-log-page { color:#183c33; }
+.daily-log-heading h1 { color:#153b32; }
+.daily-log-heading p,.daily-log-section-heading p { color:#3f5f53; font-size:14px; }
+.daily-log-date-control { border-color:#b7d2c5; background:#e7f1eb; }
+.daily-log-date-control label,.daily-log-date-control input { color:#254a3e; font-size:14px; }
+.activity-overview-card { border-color:#96c5b8; background:linear-gradient(120deg,#d4e9e2 0%,#e0ece0 58%,#eaf0d7 100%); }
+.activity-overview-header .ui-card-title { color:#163e34; font-size:21px; }
+.activity-overview-header .ui-card-description { color:#3c594e; font-size:14px; }
+.activity-ring-copy strong { color:#153c33; font-size:19px; }
+.activity-ring-copy span { color:#315448; font-size:12px; }
+.activity-metric strong { color:#183f35; font-size:15px; }
+.activity-metric span:not(.metric-icon) { color:#3c5b4f; font-size:12px; }
+.activity-blocked { color:#85452f; font-size:13px; }
+.daily-log-section-heading h2 { color:#193f34; font-size:21px; }
+.add-task-button { color:#155c4c; font-size:14px; }
+.task-entry-card { border-color:#bad3c7; background:#e5efe9; }
+.task-entry-heading .ui-card-title { color:#183e34; font-size:16px; }
+.task-entry-number { font-size:12px; }
+.log-field label,.workflow-card label { color:#294b3e; font-size:13px; }
+.log-field input,.log-field textarea,.log-field select,.log-notes-card textarea,.workflow-select-wrap select,.session-time-control select { color:#173b31; font-size:14px; }
+.log-field input::placeholder,.log-field textarea::placeholder,.log-notes-card textarea::placeholder { color:#536d60; }
+.log-field input,.log-field textarea,.log-field select,.log-notes-card textarea,.workflow-select-wrap select,.session-time-control select { border-color:#a9c2b5; background:#f5f9f5; }
+.entry-time-title { color:#294c40; font-size:13px; }
+.session-time-control strong,.manual-time-control strong { color:#185d4d; font-size:14px; }
+.manual-time-control { color:#36594c; font-size:13px; }
+.manual-time-control input { border-color:#a9c2b5; background:#f5f9f5; color:#173b31; font-size:14px; }
+.daily-log-empty-state { border-color:#8ebbaa; background:#deeee5; }
+.daily-log-empty-state h3 { color:#183f34; font-size:17px; }
+.daily-log-empty-state p { color:#35594b; font-size:14px; }
+.daily-log-empty-state .ui-button { font-size:14px; }
+.log-notes-card { border-color:#d7c9a8; background:#f1ead9; }
+.log-notes-card:has(.notes-icon-tomorrow) { border-color:#b9c9e2; background:#e3eaf5; }
+.log-notes-header .ui-card-title { color:#203f34; font-size:16px; }
+.log-notes-card .ui-card-content { padding-top:7px; }
+.log-notes-card textarea { color:#183b31; font-size:14px; }
+.workflow-card { border-color:#b8cfbf; background:#e2ece1; }
+.workflow-card-heading h3 { color:#1d4236; font-size:16px; }
+.workflow-card .ui-card-content { padding:18px; }
+.daily-log-footer { color:#35574b; }
+.daily-log-save-copy { color:#36584c; font-size:13px; }
+.daily-log-save-copy strong { color:#164c40; }
+.daily-log-actions .ui-button { font-size:13px; }
+.sidebar-label { color:#244d42; font-size:12px; font-weight:750; }
+.sidebar-nav .nav-link { color:#173f34; font-size:14px; font-weight:600; }
+.sidebar-nav .nav-link:hover,.sidebar-nav .nav-link.active { color:#103c31; }
+.sidebar-bottom { color:#244d42; font-size:13px; font-weight:600; }
+.nav-link-disabled { opacity:.88; }
+.nav-soon { color:#294f43; font-size:11px; }

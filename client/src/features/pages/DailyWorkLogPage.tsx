@@ -64,7 +64,6 @@ export default function DailyWorkLogPage() {
     <main className="daily-log-page">
       <header className="daily-log-heading">
         <div>
-          <div className="daily-log-kicker">YOUR WORKSPACE <span>/</span> DAILY LOG</div>
           <h1>Daily work log</h1>
           <p>Capture the work behind your hours, and set up tomorrow.</p>
         </div>
@@ -105,7 +104,6 @@ export default function DailyWorkLogPage() {
           <ActivityOverview
             dateLabel={dateLabel(dailyLog.selectedDate)}
             trackedSeconds={dailyLog.trackedSeconds}
-            unallocatedSeconds={dailyLog.unallocatedSeconds}
             sessionCount={dailyLog.sessions.length}
             active={dailyLog.activeSeconds > 0}
             taskCount={dailyLog.taskCounts.total}
@@ -118,9 +116,8 @@ export default function DailyWorkLogPage() {
             <section className="daily-log-tasks" aria-labelledby="daily-log-tasks-title">
               <div className="daily-log-section-heading">
                 <div>
-                  <span className="section-kicker">ACTIVITY DETAIL</span>
                   <h2 id="daily-log-tasks-title">What did you work on?</h2>
-                  <p>Link recorded sessions where they fit. Time is pulled from F01.</p>
+                  <p>Add tasks and describe your progress.</p>
                 </div>
                 <Button variant="outline" className="add-task-button" onClick={dailyLog.addEntry}>
                   <Plus size={16} /> Add task
@@ -158,7 +155,7 @@ export default function DailyWorkLogPage() {
                   <CardContent>
                     <span className="empty-log-icon"><CalendarDays size={21} /></span>
                     <h3>No task notes yet</h3>
-                    <p>Your F01 time is already recorded above. Add task descriptions and link the relevant session without typing those hours again.</p>
+                    <p>Add a task to describe what you worked on today.</p>
                     <Button variant="start" onClick={dailyLog.addEntry}><Plus size={16} /> Add your first task</Button>
                   </CardContent>
                 </Card>
@@ -179,12 +176,12 @@ export default function DailyWorkLogPage() {
               <Card className="workflow-card">
                 <CardContent>
                   <div className="workflow-card-heading">
-                    <div><span className="section-kicker">WORKFLOW</span><h3>Submission status</h3></div>
+                    <div><h3>Submission status</h3></div>
                     <Badge variant={log?.submissionStatus === "reviewed" ? "complete" : log?.submissionStatus === "revision-requested" ? "destructive" : "subtle"}>
                       {submissionLabels[log?.submissionStatus ?? "draft"]}
                     </Badge>
                   </div>
-                  <label htmlFor="submission-status">Update prototype status</label>
+                  <label htmlFor="submission-status">Status</label>
                   <div className="workflow-select-wrap">
                     <select
                       id="submission-status"
@@ -197,7 +194,6 @@ export default function DailyWorkLogPage() {
                     </select>
                     <ChevronDown size={15} />
                   </div>
-                  <p>Draft and submitted are employee actions. Reviewer states are included for API-ready workflow previews.</p>
                 </CardContent>
               </Card>
             </aside>
@@ -205,8 +201,7 @@ export default function DailyWorkLogPage() {
 
           <footer className="daily-log-footer">
             <div className="daily-log-save-copy">
-              <span>F01 hours: <strong>{formatDuration(dailyLog.trackedSeconds)}</strong></span>
-              <small>Task notes are saved to this device until an HRMS API is connected.</small>
+              <span>Hours today: <strong>{formatDuration(dailyLog.trackedSeconds)}</strong></span>
             </div>
             <div className="daily-log-actions">
               <Button variant="outline" onClick={dailyLog.saveDraft}>Save Draft</Button>

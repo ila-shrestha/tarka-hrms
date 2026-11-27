@@ -112,7 +112,7 @@ export default function TaskEntryCard({
                 className={entry.timeSource === "f01" ? "time-mode-active" : ""}
                 onClick={() => onUpdate({ timeSource: "f01" })}
               >
-                <Link2 size={13} /> F01
+                <Link2 size={13} /> Tracked
               </button>
               <button
                 type="button"
@@ -127,13 +127,13 @@ export default function TaskEntryCard({
             <div className="session-time-control">
               <select
                 id={sessionId}
-                aria-label="Link a recorded F01 work session"
+                aria-label="Link a recorded work session"
                 value={entry.trackedSessionId ?? ""}
                 onChange={(event) =>
                   onUpdate({ trackedSessionId: event.target.value || null })
                 }
               >
-                <option value="">Choose a tracked session</option>
+                <option value="">Choose a work session</option>
                 {sessions.map((session, index) => (
                   <option key={session.id} value={session.id}>
                     Session {index + 1} · {new Date(session.startAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {formatDuration(session.durationSeconds)}
@@ -160,11 +160,6 @@ export default function TaskEntryCard({
               <strong>{formatDuration(durationSeconds)}</strong>
             </div>
           )}
-          <p className="entry-time-hint">
-            {entry.timeSource === "f01"
-              ? "Linked time is read from your F01 session and can’t be changed here."
-              : "Use manual time only for work that was not captured in F01."}
-          </p>
         </div>
       </CardContent>
     </Card>
