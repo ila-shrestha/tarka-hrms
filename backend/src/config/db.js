@@ -1,6 +1,13 @@
 import pg from 'pg';
 import dotenv from 'dotenv';
 
+// Return PostgreSQL DATE values as YYYY-MM-DD strings.
+pg.types.setTypeParser(1082, (value) => value);
+
+// Convert PostgreSQL numeric and bigint values to JavaScript numbers.
+pg.types.setTypeParser(1700, (value) => Number(value));
+pg.types.setTypeParser(20, (value) => Number(value));
+
 dotenv.config();
 
 const { Pool } = pg;

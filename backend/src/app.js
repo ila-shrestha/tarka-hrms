@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import pool from './config/db.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import employeeRoutes from './modules/employees/employees.routes.js';
 
 const app = express();
 
@@ -10,6 +11,9 @@ app.use(express.json());
 
 // Authentication routes
 app.use('/api/auth', authRoutes);
+
+// Employee routes
+app.use('/api/employees', employeeRoutes);
 
 // Home route
 app.get('/', (req, res) => {
