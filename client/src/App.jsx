@@ -1,8 +1,8 @@
 
 import { useState } from "react";
-import Login from "./pages/Login";
-import EmployeeDashboard from "./pages/EmployeeDashboard";
-import EmployeeProfile from "./pages/EmployeeProfile";
+import Login from "./features/pages/Login";
+import EmployeeDashboard from "./features/pages/EmployeeDashboard";
+import EmployeeProfile from "./features/pages/EmployeeProfile";
 import EmployeeLayout from "./layouts/EmployeeLayout";
 import { employee as initialEmployee } from "./data/employee";
 

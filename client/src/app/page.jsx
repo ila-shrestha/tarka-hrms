@@ -2,7 +2,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Login from "../pages/Login";
+import Login from "../features/pages/Login";
 
 export default function Home() {
   const router = useRouter();

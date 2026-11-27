@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import EmployeeProfile from "../../../pages/EmployeeProfile";
+import EmployeeProfile from "../../../features/pages/EmployeeProfile";
 import { employee } from "../../../data/employee";
 
 export default function ProfilePage() {

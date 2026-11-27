@@ -11,6 +11,7 @@ export default function DashboardLayout({ children }) {
   return (
     <EmployeeLayout
       employee={employee}
+      activeSection="overview"
       onOpenProfile={() => router.push("/employee/profile")}
       onGoDashboard={() => router.push("/employee/dashboard")}
     >
