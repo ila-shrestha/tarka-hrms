@@ -1,0 +1,117 @@
+import { many, one, pool } from '../../utils/query.js';
+
+// ---------- leave types (each organization defines its own) ----------
+
+export function createLeaveType(orgId, { name, daysPerYear, isPaid = true }, db = pool) {
+  return one(
+    `INSERT INTO leave_types (organization_id, name, days_per_year, is_paid)
+     VALUES ($1, $2, $3, $4) RETURNING *`,
+    [orgId, name, daysPerYear, isPaid],
+    db
+  );
+}
+
+export function listLeaveTypes(orgId, db = pool) {
+  return many(`SELECT * FROM leave_types WHERE organization_id = $1 ORDER BY name`, [orgId], db);
+}
+
+// ---------- balances ----------
+
+// Give an employee a balance row for every leave type of their organization.
+// Safe to call again: existing rows are left alone.
+export async function ensureLeaveBalances(orgId, employeeId, year, db = pool) {
+  await db.query(
+    `INSERT INTO leave_balances (organization_id, employee_id, leave_type_id, year, allocated_days)
+     SELECT $1, $2, lt.id, $3, lt.days_per_year
+     FROM leave_types lt
+     WHERE lt.organization_id = $1
+     ON CONFLICT (employee_id, leave_type_id, year) DO NOTHING`,
+    [orgId, employeeId, year]
+  );
+  return getLeaveBalances(orgId, employeeId, year, db);
+}
+
+export function getLeaveBalances(orgId, employeeId, year, db = pool) {
+  return many(
+    `SELECT b.id, b.employee_id, b.leave_type_id, lt.name AS leave_type, b.year,
+            b.allocated_days, b.used_days, b.remaining_days
+     FROM leave_balances b
+     JOIN leave_types lt ON lt.id = b.leave_type_id AND lt.organization_id = b.organization_id
+     WHERE b.organization_id = $1 AND b.employee_id = $2 AND b.year = $3
+     ORDER BY lt.name`,
+    [orgId, employeeId, year],
+    db
+  );
+}
+
+// ---------- requests ----------
+
+export function createLeaveRequest(
+  orgId,
+  { employeeId, leaveTypeId, startDate, endDate, days, reason = null },
+  db = pool
+) {
+  return one(
+    `INSERT INTO leave_requests
+       (organization_id, employee_id, leave_type_id, start_date, end_date, days, reason)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+    [orgId, employeeId, leaveTypeId, startDate, endDate, days, reason],
+    db
+  );
+}
+
+// Approve or reject a PENDING request. Returns null if it is not pending (or not found).
+// Approving updates the balance automatically inside the database.
+export function reviewLeaveRequest(orgId, requestId, reviewerId, decision, note = null, db = pool) {
+  if (!['approved', 'rejected'].includes(decision)) {
+    throw new Error("decision must be 'approved' or 'rejected'");
+  }
+  return one(
+    `UPDATE leave_requests
+        SET status = $4, reviewed_by = $3, reviewed_at = NOW(), review_note = $5
+      WHERE id = $2 AND organization_id = $1 AND status = 'pending'
+      RETURNING *`,
+    [orgId, requestId, reviewerId, decision, note],
+    db
+  );
+}
+
+// The employee cancels their own pending or approved request. Approved days are given back.
+export function cancelLeaveRequest(orgId, requestId, employeeId, db = pool) {
+  return one(
+    `UPDATE leave_requests SET status = 'cancelled'
+      WHERE id = $2 AND organization_id = $1 AND employee_id = $3
+        AND status IN ('pending', 'approved')
+      RETURNING *`,
+    [orgId, requestId, employeeId],
+    db
+  );
+}
+
+export function listLeaveRequestsForEmployee(orgId, employeeId, { status } = {}, db = pool) {
+  return many(
+    `SELECT r.*, lt.name AS leave_type
+       FROM leave_requests r
+       JOIN leave_types lt ON lt.id = r.leave_type_id AND lt.organization_id = r.organization_id
+      WHERE r.organization_id = $1 AND r.employee_id = $2
+        AND ($3::text IS NULL OR r.status = $3)
+      ORDER BY r.start_date DESC`,
+    [orgId, employeeId, status ?? null],
+    db
+  );
+}
+
+// Requests waiting for a decision. Pass managerId to see only that manager's direct reports.
+export function listPendingLeaveRequests(orgId, { managerId } = {}, db = pool) {
+  return many(
+    `SELECT r.*, lt.name AS leave_type, e.full_name AS employee_name
+       FROM leave_requests r
+       JOIN employees e ON e.id = r.employee_id AND e.organization_id = r.organization_id
+       JOIN leave_types lt ON lt.id = r.leave_type_id AND lt.organization_id = r.organization_id
+      WHERE r.organization_id = $1 AND r.status = 'pending'
+        AND ($2::int IS NULL OR e.manager_id = $2)
+      ORDER BY r.start_date`,
+    [orgId, managerId ?? null],
+    db
+  );
+}

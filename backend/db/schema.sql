@@ -579,3 +579,115 @@ JOIN review_cycles c ON c.id = r.cycle_id AND c.organization_id = r.organization
 JOIN employees e ON e.id = r.employee_id AND e.organization_id = r.organization_id
 WHERE r.status IN ('submitted', 'acknowledged')
 GROUP BY r.organization_id, c.id, c.name, COALESCE(e.department, 'Unassigned');
+
+-- =====================================================================
+-- Review fixes (after Ila's review).
+-- Safe to run again, and also safe on a database built from an earlier
+-- schema.sql: everything below is "create or replace" or checks first.
+-- =====================================================================
+
+-- 1. Ending a work session closes any open break at the same moment.
+CREATE OR REPLACE FUNCTION work_session_close_open_breaks() RETURNS trigger AS $$
+BEGIN
+    IF NEW.ended_at IS NOT NULL AND OLD.ended_at IS NULL THEN
+        UPDATE session_breaks
+           SET ended_at = NEW.ended_at
+         WHERE work_session_id = NEW.id
+           AND organization_id = NEW.organization_id
+           AND ended_at IS NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_work_session_close_breaks ON work_sessions;
+CREATE TRIGGER trg_work_session_close_breaks
+    AFTER UPDATE OF ended_at ON work_sessions
+    FOR EACH ROW EXECUTE FUNCTION work_session_close_open_breaks();
+
+-- 1b. A break must sit inside its work session.
+--     (An open break is only possible while the session is open.)
+CREATE OR REPLACE FUNCTION session_break_check_inside_session() RETURNS trigger AS $$
+DECLARE
+    s_start TIMESTAMPTZ;
+    s_end   TIMESTAMPTZ;
+BEGIN
+    SELECT started_at, ended_at INTO s_start, s_end
+      FROM work_sessions
+     WHERE id = NEW.work_session_id AND organization_id = NEW.organization_id;
+
+    IF NOT FOUND THEN
+        RETURN NEW;   -- the foreign key reports this case
+    END IF;
+    IF NEW.started_at < s_start THEN
+        RAISE EXCEPTION 'A break cannot start before its work session';
+    END IF;
+    IF s_end IS NOT NULL AND (NEW.ended_at IS NULL OR NEW.ended_at > s_end) THEN
+        RAISE EXCEPTION 'A break must end before its work session ends';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_session_break_inside_session ON session_breaks;
+CREATE TRIGGER trg_session_break_inside_session
+    BEFORE INSERT OR UPDATE OF started_at, ended_at ON session_breaks
+    FOR EACH ROW EXECUTE FUNCTION session_break_check_inside_session();
+
+-- 2. A leave request must stay inside one calendar year.
+--    The employee sends one request for each year. (The database does not know
+--    how many working days fall in each part, so it cannot split them itself.)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_requests_single_year') THEN
+        ALTER TABLE leave_requests ADD CONSTRAINT leave_requests_single_year
+            CHECK (EXTRACT(YEAR FROM start_date) = EXTRACT(YEAR FROM end_date));
+    END IF;
+END $$;
+
+-- 3. An approved leave request cannot be deleted. Cancel it instead:
+--    cancelling gives the days back and keeps the history.
+CREATE OR REPLACE FUNCTION leave_request_block_delete() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'An approved leave request cannot be deleted. Cancel it instead so the days are given back.';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_leave_request_block_delete ON leave_requests;
+CREATE TRIGGER trg_leave_request_block_delete
+    BEFORE DELETE ON leave_requests
+    FOR EACH ROW WHEN (OLD.status = 'approved')
+    EXECUTE FUNCTION leave_request_block_delete();
+
+-- 4. A manager must have a login with the manager or hr_admin role.
+--    Checked when a manager is assigned. (hr_admin is allowed because the HR
+--    administrator is the manager of the managers.)
+CREATE OR REPLACE FUNCTION employee_check_manager_role() RETURNS trigger AS $$
+DECLARE
+    manager_role TEXT;
+BEGIN
+    SELECT r.name INTO manager_role
+      FROM employees m
+      LEFT JOIN users u ON u.id = m.user_id AND u.organization_id = m.organization_id
+      LEFT JOIN roles r ON r.id = u.role_id
+     WHERE m.id = NEW.manager_id AND m.organization_id = NEW.organization_id;
+
+    IF NOT FOUND THEN
+        RETURN NEW;   -- the foreign key reports a manager from another organization
+    END IF;
+    IF manager_role IS NULL OR manager_role NOT IN ('manager', 'hr_admin') THEN
+        RAISE EXCEPTION 'The manager must have a login with the manager or hr_admin role';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_employee_manager_role ON employees;
+CREATE TRIGGER trg_employee_manager_role
+    BEFORE INSERT OR UPDATE OF manager_id ON employees
+    FOR EACH ROW WHEN (NEW.manager_id IS NOT NULL)
+    EXECUTE FUNCTION employee_check_manager_role();
+
+-- 5. Email is unique across the whole system, ignoring capital letters.
+--    (Login looks a user up by email alone, so one email must mean one account.)
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (lower(email));
