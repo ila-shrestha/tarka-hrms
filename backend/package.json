@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "dev": "nodemon src/server.js",
-    "test:db": "node --test tests/db-queries.test.js"
+    "test:db": "node --test tests/db-queries.test.js",
+    "test:api": "node --test tests/employees-api.test.js"
   },
   "keywords": [],
   "author": "",

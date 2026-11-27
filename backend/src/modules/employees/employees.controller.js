@@ -154,6 +154,12 @@ export const updateEmployee = async (req, res) => {
       message: 'Request body must be an object',
     });
   }
+
+  if (Object.keys(req.body).length === 0) {
+    return res.status(400).json({
+      message: 'At least one field is required to update an employee',
+    });
+  }
   try {
     const employee = await employeeService.updateEmployee(
       req.user.organizationId,
