@@ -115,3 +115,18 @@ export function listPendingLeaveRequests(orgId, { managerId } = {}, db = pool) {
     db
   );
 }
+
+// Find one leave request inside the current organization.
+export function getLeaveRequestById(orgId, requestId, db = pool) {
+  return one(
+    `SELECT r.*, lt.name AS leave_type
+       FROM leave_requests r
+       JOIN leave_types lt
+         ON lt.id = r.leave_type_id
+        AND lt.organization_id = r.organization_id
+      WHERE r.organization_id = $1
+        AND r.id = $2`,
+    [orgId, requestId],
+    db
+  );
+}

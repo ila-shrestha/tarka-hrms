@@ -64,7 +64,16 @@ export function endSession(orgId, employeeId, db = pool) {
 // History with hours worked. `from` and `to` are optional dates or timestamps.
 export function listSessions(orgId, employeeId, { from, to, limit = 31 } = {}, db = pool) {
   return many(
-    `SELECT * FROM work_session_hours
+    `SELECT
+     work_session_id AS id,
+     organization_id,
+     employee_id,
+     started_at,
+     ended_at,
+     is_open,
+     break_hours,
+     worked_hours
+   FROM work_session_hours
       WHERE organization_id = $1 AND employee_id = $2
         AND ($3::timestamptz IS NULL OR started_at >= $3)
         AND ($4::timestamptz IS NULL OR started_at <  $4)

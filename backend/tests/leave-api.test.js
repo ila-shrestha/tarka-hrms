@@ -1,0 +1,284 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+
+import app from '../src/app.js';
+import pool from '../src/config/db.js';
+import { registerOrganization } from '../src/modules/organizations/organizations.queries.js';
+import { createEmployeeWithUser } from '../src/modules/employees/employees.queries.js';
+import { changePassword } from '../src/modules/auth/auth.service.js';
+
+assert.equal(
+  process.env.DB_NAME,
+  'tarka_hrms_schema_final_test',
+  'API tests must use tarka_hrms_schema_final_test, never the main database'
+);
+
+const stamp = Date.now();
+const temporaryPassword = 'Temporary@123';
+const permanentPassword = 'Permanent@456';
+
+let server;
+let baseUrl;
+let organizationId;
+let admin;
+let employee;
+let adminToken;
+let employeeToken;
+let leaveTypeId;
+let leaveRequestId;
+
+async function api(path, { method = 'GET', token, body } = {}) {
+  const headers = {};
+
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const data = await response.json();
+  return { response, data };
+}
+
+async function login(email) {
+  const { response, data } = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email, password: permanentPassword },
+  });
+
+  assert.equal(response.status, 200, `Login failed for ${email}`);
+  return data.token;
+}
+
+before(async () => {
+  const result = await registerOrganization({
+    name: `Leave API Test ${stamp}`,
+    email: `leave.org.${stamp}@test.test`,
+    adminEmail: `leave.admin.${stamp}@test.test`,
+    adminPassword: temporaryPassword,
+    adminFullName: 'Leave Test Admin',
+  });
+
+  organizationId = result.organization.id;
+  admin = result.admin;
+
+  employee = await createEmployeeWithUser(organizationId, {
+    email: `leave.employee.${stamp}@test.test`,
+    password: temporaryPassword,
+    employeeCode: 'LEV001',
+    fullName: 'Leave Test Employee',
+    managerId: admin.id,
+  });
+
+  await changePassword(admin.userId, organizationId, temporaryPassword, permanentPassword);
+
+  await changePassword(employee.userId, organizationId, temporaryPassword, permanentPassword);
+
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  adminToken = await login(`leave.admin.${stamp}@test.test`);
+  employeeToken = await login(`leave.employee.${stamp}@test.test`);
+});
+
+after(async () => {
+  if (server) {
+    await new Promise((resolve, reject) => {
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+  }
+
+  if (organizationId) {
+    // await pool.query(
+    //   'DELETE FROM leave_requests WHERE organization_id = $1',
+    //   [organizationId]
+    // );
+    // Temporarily disable user-defined triggers in the isolated test DB
+    // so test cleanup can remove approved/cancelled requests.
+    await pool.query('ALTER TABLE leave_requests DISABLE TRIGGER USER');
+
+    try {
+      await pool.query('DELETE FROM leave_requests WHERE organization_id = $1', [organizationId]);
+    } finally {
+      await pool.query('ALTER TABLE leave_requests ENABLE TRIGGER USER');
+    }
+
+    await pool.query('DELETE FROM leave_balances WHERE organization_id = $1', [organizationId]);
+
+    await pool.query('UPDATE employees SET manager_id = NULL WHERE organization_id = $1', [
+      organizationId,
+    ]);
+
+    await pool.query('DELETE FROM employees WHERE organization_id = $1', [organizationId]);
+
+    await pool.query('DELETE FROM users WHERE organization_id = $1', [organizationId]);
+
+    await pool.query('DELETE FROM leave_types WHERE organization_id = $1', [organizationId]);
+
+    await pool.query('DELETE FROM organizations WHERE id = $1', [organizationId]);
+  }
+
+  await pool.end();
+});
+
+test('Leave routes reject requests without authentication', async () => {
+  const { response, data } = await api('/api/leave/types');
+
+  assert.equal(response.status, 401);
+  assert.equal(data.message, 'Access denied. No token provided.');
+});
+
+test('HR Admin can create a leave type', async () => {
+  const { response, data } = await api('/api/leave/types', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      name: 'Annual Leave',
+      daysPerYear: 10,
+      isPaid: true,
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(data.type.name, 'Annual Leave');
+  assert.equal(Number(data.type.daysPerYear), 10);
+
+  leaveTypeId = data.type.id;
+});
+
+test('Employee can view leave types and their leave balance', async () => {
+  const types = await api('/api/leave/types', {
+    token: employeeToken,
+  });
+
+  assert.equal(types.response.status, 200);
+  assert.ok(types.data.types.some((type) => type.id === leaveTypeId));
+
+  const balance = await api('/api/leave/balance/me', {
+    token: employeeToken,
+  });
+
+  assert.equal(balance.response.status, 200);
+  assert.equal(balance.data.count, 1);
+  assert.equal(Number(balance.data.balances[0].allocatedDays), 10);
+  assert.equal(Number(balance.data.balances[0].usedDays), 0);
+  assert.equal(Number(balance.data.balances[0].remainingDays), 10);
+});
+
+test('Employee can submit a leave request', async () => {
+  const year = new Date().getFullYear();
+
+  const { response, data } = await api('/api/leave/requests', {
+    method: 'POST',
+    token: employeeToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-01`,
+      endDate: `${year}-12-02`,
+      days: 2,
+      reason: 'Personal work',
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(data.request.status, 'pending');
+  assert.equal(data.request.employeeId, employee.id);
+  assert.equal(Number(data.request.days), 2);
+
+  leaveRequestId = data.request.id;
+});
+
+test('HR Admin can review and approve a pending leave request', async () => {
+  const pending = await api('/api/leave/requests/pending', {
+    token: adminToken,
+  });
+
+  assert.equal(pending.response.status, 200);
+  assert.ok(pending.data.requests.some((request) => request.id === leaveRequestId));
+
+  const { response, data } = await api(`/api/leave/requests/${leaveRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: {
+      decision: 'approved',
+      note: 'Approved by HR',
+    },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(data.request.status, 'approved');
+});
+
+test('Approval deducts leave balance and employee can cancel approved leave', async () => {
+  const afterApproval = await api('/api/leave/balance/me', {
+    token: employeeToken,
+  });
+
+  assert.equal(afterApproval.response.status, 200);
+  assert.equal(Number(afterApproval.data.balances[0].usedDays), 2);
+  assert.equal(Number(afterApproval.data.balances[0].remainingDays), 8);
+
+  const cancelled = await api(`/api/leave/requests/${leaveRequestId}/cancel`, {
+    method: 'PATCH',
+    token: employeeToken,
+  });
+
+  assert.equal(cancelled.response.status, 200);
+  assert.equal(cancelled.data.request.status, 'cancelled');
+
+  const afterCancellation = await api('/api/leave/balance/me', {
+    token: employeeToken,
+  });
+
+  assert.equal(afterCancellation.response.status, 200);
+  assert.equal(Number(afterCancellation.data.balances[0].usedDays), 0);
+  assert.equal(Number(afterCancellation.data.balances[0].remainingDays), 10);
+});
+
+test('Leave API rejects cross-year leave requests', async () => {
+  const year = new Date().getFullYear();
+
+  const { response, data } = await api('/api/leave/requests', {
+    method: 'POST',
+    token: employeeToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-31`,
+      endDate: `${year + 1}-01-01`,
+      days: 2,
+      reason: 'Cross-year test',
+    },
+  });
+
+  assert.equal(response.status, 400);
+  assert.match(data.message, /cross into another year/i);
+});
+
+test('HR Admin cannot submit an employee leave request', async () => {
+  const year = new Date().getFullYear();
+
+  const { response } = await api('/api/leave/requests', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-10`,
+      endDate: `${year}-12-10`,
+      days: 1,
+    },
+  });
+
+  assert.equal(response.status, 403);
+});

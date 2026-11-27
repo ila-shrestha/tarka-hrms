@@ -3,6 +3,8 @@ import cors from 'cors';
 import pool from './config/db.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import employeeRoutes from './modules/employees/employees.routes.js';
+import attendanceRoutes from './modules/attendance/attendance.routes.js';
+import leaveRoutes from './modules/leave/leave.routes.js';
 
 const app = express();
 
@@ -14,6 +16,12 @@ app.use('/api/auth', authRoutes);
 
 // Employee routes
 app.use('/api/employees', employeeRoutes);
+
+// Attendance routes
+app.use('/api/attendance', attendanceRoutes);
+
+// Leave management routes
+app.use('/api/leave', leaveRoutes);
 
 // Home route
 app.get('/', (req, res) => {

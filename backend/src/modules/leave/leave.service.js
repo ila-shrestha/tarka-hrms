@@ -1,0 +1,258 @@
+import * as leaveQueries from './leave.queries.js';
+import * as employeeQueries from '../employees/employees.queries.js';
+import { mapDbError } from '../../utils/dbErrors.js';
+
+const getEmployee = async (organizationId, userId) => {
+  const employee = await employeeQueries.getEmployeeByUserId(organizationId, userId);
+
+  if (!employee) {
+    throw { status: 404, message: 'Employee profile not found' };
+  }
+
+  return employee;
+};
+
+const handleError = (error) => {
+  const mapped = mapDbError(error);
+  throw mapped || error;
+};
+
+const run = async (action) => {
+  try {
+    return await action();
+  } catch (error) {
+    handleError(error);
+  }
+};
+
+const validateRequestId = (id) => {
+  const parsed = Number(id);
+
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw { status: 400, message: 'Invalid leave request ID' };
+  }
+
+  return parsed;
+};
+
+// List organization leave types.
+export const getLeaveTypes = (organizationId) =>
+  run(() => leaveQueries.listLeaveTypes(organizationId));
+
+// HR Admin creates a leave type.
+export const addLeaveType = (organizationId, data) =>
+  run(async () => {
+    const name = String(data.name || '').trim();
+    const daysPerYear = Number(data.daysPerYear);
+
+    if (!name) {
+      throw { status: 400, message: 'Leave type name is required' };
+    }
+
+    if (!Number.isFinite(daysPerYear) || daysPerYear < 0 || daysPerYear > 365) {
+      throw { status: 400, message: 'daysPerYear must be between 0 and 365' };
+    }
+
+    return leaveQueries.createLeaveType(organizationId, {
+      name,
+      daysPerYear,
+      isPaid: data.isPaid === undefined ? true : data.isPaid,
+    });
+  });
+
+// View the logged-in user's leave balance.
+export const getMyLeaveBalance = (organizationId, userId, requestedYear) =>
+  run(async () => {
+    const employee = await getEmployee(organizationId, userId);
+    const year = requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
+
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      throw { status: 400, message: 'Invalid leave balance year' };
+    }
+
+    return leaveQueries.ensureLeaveBalances(organizationId, employee.id, year);
+  });
+
+// Employee submits a leave request.
+export const submitLeaveRequest = (organizationId, userId, data) =>
+  run(async () => {
+    const employee = await getEmployee(organizationId, userId);
+
+    const leaveTypeId = Number(data.leaveTypeId);
+    const days = Number(data.days);
+    const startDate = data.startDate;
+    const endDate = data.endDate;
+    const reason = data.reason == null ? null : String(data.reason).trim();
+
+    if (!Number.isInteger(leaveTypeId) || leaveTypeId <= 0) {
+      throw { status: 400, message: 'A valid leaveTypeId is required' };
+    }
+
+    if (
+      typeof startDate !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+      Number.isNaN(Date.parse(`${startDate}T00:00:00Z`))
+    ) {
+      throw { status: 400, message: 'startDate must use YYYY-MM-DD format' };
+    }
+
+    if (
+      typeof endDate !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
+      Number.isNaN(Date.parse(`${endDate}T00:00:00Z`))
+    ) {
+      throw { status: 400, message: 'endDate must use YYYY-MM-DD format' };
+    }
+
+    if (endDate < startDate) {
+      throw { status: 400, message: 'endDate cannot be before startDate' };
+    }
+
+    if (startDate.slice(0, 4) !== endDate.slice(0, 4)) {
+      throw { status: 400, message: 'Leave requests cannot cross into another year' };
+    }
+
+    if (!Number.isFinite(days) || days <= 0 || days > 366) {
+      throw { status: 400, message: 'days must be greater than 0 and at most 366' };
+    }
+
+    const year = Number(startDate.slice(0, 4));
+
+    const balances = await leaveQueries.ensureLeaveBalances(organizationId, employee.id, year);
+
+    const balance = balances.find((item) => item.leaveTypeId === leaveTypeId);
+
+    if (!balance) {
+      throw { status: 404, message: 'Leave type or balance not found' };
+    }
+
+    if (Number(balance.remainingDays) < days) {
+      throw { status: 400, message: 'Insufficient remaining leave balance' };
+    }
+
+    return leaveQueries.createLeaveRequest(organizationId, {
+      employeeId: employee.id,
+      leaveTypeId,
+      startDate,
+      endDate,
+      days,
+      reason: reason || null,
+    });
+  });
+
+// Employee views their own requests.
+export const getMyLeaveRequests = (organizationId, userId, status) =>
+  run(async () => {
+    const employee = await getEmployee(organizationId, userId);
+
+    const allowedStatuses = ['pending', 'approved', 'rejected', 'cancelled'];
+
+    if (status && !allowedStatuses.includes(status)) {
+      throw { status: 400, message: 'Invalid leave request status' };
+    }
+
+    return leaveQueries.listLeaveRequestsForEmployee(organizationId, employee.id, { status });
+  });
+
+// Employee cancels their own pending or approved request.
+export const cancelMyLeaveRequest = (organizationId, userId, requestId) =>
+  run(async () => {
+    const employee = await getEmployee(organizationId, userId);
+    const id = validateRequestId(requestId);
+
+    const result = await leaveQueries.cancelLeaveRequest(organizationId, id, employee.id);
+
+    if (!result) {
+      throw {
+        status: 409,
+        message: 'Request not found or cannot be cancelled',
+      };
+    }
+
+    return result;
+  });
+
+// Manager sees direct reports; HR Admin sees the whole organization.
+export const getPendingLeaveRequests = (organizationId, userId, role) =>
+  run(async () => {
+    if (role === 'hr_admin') {
+      return leaveQueries.listPendingLeaveRequests(organizationId);
+    }
+
+    const manager = await getEmployee(organizationId, userId);
+
+    return leaveQueries.listPendingLeaveRequests(organizationId, {
+      managerId: manager.id,
+    });
+  });
+
+// Manager or HR Admin approves/rejects a request.
+export const reviewLeaveRequest = (organizationId, userId, role, requestId, { decision, note }) =>
+  run(async () => {
+    const reviewer = await getEmployee(organizationId, userId);
+    const id = validateRequestId(requestId);
+
+    if (!['approved', 'rejected'].includes(decision)) {
+      throw {
+        status: 400,
+        message: "decision must be 'approved' or 'rejected'",
+      };
+    }
+
+    const request = await leaveQueries.getLeaveRequestById(organizationId, id);
+
+    if (!request) {
+      throw { status: 404, message: 'Leave request not found' };
+    }
+
+    if (request.status !== 'pending') {
+      throw { status: 409, message: 'This request has already been reviewed' };
+    }
+
+    // Managers may only review requests belonging to direct reports.
+    if (role === 'manager' && request.employeeId !== undefined) {
+      const directReports = await employeeQueries.listDirectReports(organizationId, reviewer.id);
+
+      const isDirectReport = directReports.some((employee) => employee.id === request.employeeId);
+
+      if (!isDirectReport) {
+        throw {
+          status: 403,
+          message: 'You can only review leave requests from your direct reports',
+        };
+      }
+    }
+
+    if (decision === 'approved') {
+      const year = Number(String(request.startDate).slice(0, 4));
+
+      const balances = await leaveQueries.ensureLeaveBalances(
+        organizationId,
+        request.employeeId,
+        year
+      );
+
+      const balance = balances.find((item) => item.leaveTypeId === request.leaveTypeId);
+
+      if (!balance || Number(balance.remainingDays) < Number(request.days)) {
+        throw {
+          status: 400,
+          message: 'Employee does not have enough remaining leave balance',
+        };
+      }
+    }
+
+    const result = await leaveQueries.reviewLeaveRequest(
+      organizationId,
+      id,
+      reviewer.id,
+      decision,
+      note == null ? null : String(note).trim()
+    );
+
+    if (!result) {
+      throw { status: 409, message: 'This request is no longer pending' };
+    }
+
+    return result;
+  });
