@@ -45,9 +45,9 @@ function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () =
         <a className="nav-link" href="/employee/dashboard#weekly-analytics" onClick={onNavigate}>
           <ChartNoAxesCombined size={17} /> Weekly Reports
         </a>
-        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Leave Management is coming soon">
-          <CalendarDays size={17} /> Leave Management <span className="nav-soon">Soon</span>
-        </span>
+        <a className={`nav-link${activeSection === "leave" ? " active" : ""}`} href="/employee/leave" aria-current={activeSection === "leave" ? "page" : undefined} onClick={onNavigate}>
+          <CalendarDays size={17} /> Leave Management
+        </a>
         <span className="nav-link nav-link-disabled" aria-disabled="true" title="Performance is coming soon">
           <ChartNoAxesCombined size={17} /> Performance <span className="nav-soon">Soon</span>
         </span>
