@@ -1,0 +1,68 @@
+import {
+  CalendarDays,
+  ChartNoAxesCombined,
+  CircleHelp,
+  ClipboardList,
+  Clock3,
+  LayoutDashboard,
+  Sparkles,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
+
+function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () => {} }) {
+  return (
+    <aside
+      id="employee-navigation"
+      className={`sidebar${isOpen ? " sidebar-open" : " sidebar-collapsed"}`}
+      aria-label="Employee navigation"
+      aria-hidden={!isOpen}
+    >
+      <div className="sidebar-brand">
+        <span className="brand-mark"><Sparkles size={19} /></span>
+        <h2>Synergy</h2>
+      </div>
+
+      <p className="sidebar-label">WORKSPACE</p>
+
+      <nav className="sidebar-nav">
+        <a className={`nav-link${activeSection === "overview" ? " active" : ""}`} href="/employee/dashboard#overview" onClick={onNavigate}>
+          <LayoutDashboard size={17} /> Overview
+        </a>
+        <a className="nav-link" href="/employee/dashboard#overview" onClick={onNavigate}>
+          <UsersRound size={17} /> My Work
+        </a>
+        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Task Planning is coming soon">
+          <ClipboardList size={17} /> Task Planning <span className="nav-soon">Soon</span>
+        </span>
+        <a className={`nav-link${activeSection === "daily-log" ? " active" : ""}`} href="/employee/daily-log" aria-current={activeSection === "daily-log" ? "page" : undefined} onClick={onNavigate}>
+          <Clock3 size={17} /> Daily Work Log
+        </a>
+        <a className="nav-link" href="/employee/dashboard#weekly-analytics" onClick={onNavigate}>
+          <ChartNoAxesCombined size={17} /> Weekly Reports
+        </a>
+        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Leave Management is coming soon">
+          <CalendarDays size={17} /> Leave Management <span className="nav-soon">Soon</span>
+        </span>
+        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Performance is coming soon">
+          <ChartNoAxesCombined size={17} /> Performance <span className="nav-soon">Soon</span>
+        </span>
+        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Calendar is coming soon">
+          <CalendarDays size={17} /> Calendar <span className="nav-soon">Soon</span>
+        </span>
+        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Help and Requests are coming soon">
+          <CircleHelp size={17} /> Help &amp; Requests <span className="nav-soon">Soon</span>
+        </span>
+        <a className="nav-link sidebar-profile-link" href="/employee/profile" onClick={onNavigate}>
+          <UserRound size={17} /> My Profile
+        </a>
+      </nav>
+
+      <div className="sidebar-bottom">
+        <p>Employee Workspace</p>
+      </div>
+    </aside>
+  );
+}
+
+export default Sidebar;
