@@ -4,10 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test",
+    "test": "DB_NAME=tarka_hrms_schema_final_test node --test --test-concurrency=1",
     "dev": "nodemon src/server.js",
-    "test:db": "node --test tests/db-queries.test.js",
-    "test:api": "DB_NAME=tarka_hrms_schema_final_test node --test --test-concurrency=1 tests/employees-api.test.js tests/attendance-api.test.js tests/leave-api.test.js"
+    "test:db": "DB_NAME=tarka_hrms_schema_final_test node --test tests/db-queries.test.js",
+    "test:api": "DB_NAME=tarka_hrms_schema_final_test node --test --test-concurrency=1 tests/*-api.test.js"
   },
   "keywords": [],
   "author": "",

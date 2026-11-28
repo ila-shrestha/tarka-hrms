@@ -1,6 +1,8 @@
 import * as leaveQueries from './leave.queries.js';
 import * as employeeQueries from '../employees/employees.queries.js';
 import { mapDbError } from '../../utils/dbErrors.js';
+import * as notificationQueries from '../notifications/notifications.queries.js';
+import { withTransaction } from '../../utils/transaction.js';
 
 const getEmployee = async (organizationId, userId) => {
   const employee = await employeeQueries.getEmployeeByUserId(organizationId, userId);
@@ -242,13 +244,40 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       }
     }
 
-    const result = await leaveQueries.reviewLeaveRequest(
-      organizationId,
-      id,
-      reviewer.id,
-      decision,
-      note == null ? null : String(note).trim()
-    );
+    return withTransaction(async (client) => {
+      const result = await leaveQueries.reviewLeaveRequest(
+        organizationId,
+        id,
+        reviewer.id,
+        decision,
+        note == null ? null : String(note).trim(),
+        client
+      );
+
+      if (!result) {
+        throw { status: 409, message: 'This request is no longer pending' };
+      }
+
+      if (request.employeeUserId) {
+        await notificationQueries.createNotification(
+          organizationId,
+          request.employeeUserId,
+          {
+            type: decision === 'approved' ? 'leave_approved' : 'leave_rejected',
+            title: decision === 'approved' ? 'Leave request approved' : 'Leave request rejected',
+            message:
+              decision === 'approved'
+                ? 'Your leave request has been approved.'
+                : 'Your leave request has been rejected.',
+            relatedType: 'leave_request',
+            relatedId: id,
+          },
+          client
+        );
+      }
+
+      return result;
+    });
 
     if (!result) {
       throw { status: 409, message: 'This request is no longer pending' };

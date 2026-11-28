@@ -27,6 +27,7 @@ let adminToken;
 let employeeToken;
 let leaveTypeId;
 let leaveRequestId;
+let rejectedLeaveRequestId;
 
 async function api(path, { method = 'GET', token, body } = {}) {
   const headers = {};
@@ -78,7 +79,6 @@ before(async () => {
   });
 
   await changePassword(admin.userId, organizationId, temporaryPassword, permanentPassword);
-
   await changePassword(employee.userId, organizationId, temporaryPassword, permanentPassword);
 
   server = app.listen(0, '127.0.0.1');
@@ -101,12 +101,7 @@ after(async () => {
   }
 
   if (organizationId) {
-    // await pool.query(
-    //   'DELETE FROM leave_requests WHERE organization_id = $1',
-    //   [organizationId]
-    // );
-    // Temporarily disable user-defined triggers in the isolated test DB
-    // so test cleanup can remove approved/cancelled requests.
+    // Temporarily disable user-defined triggers for isolated test cleanup.
     await pool.query('ALTER TABLE leave_requests DISABLE TRIGGER USER');
 
     try {
@@ -115,6 +110,7 @@ after(async () => {
       await pool.query('ALTER TABLE leave_requests ENABLE TRIGGER USER');
     }
 
+    await pool.query('DELETE FROM notifications WHERE organization_id = $1', [organizationId]);
     await pool.query('DELETE FROM leave_balances WHERE organization_id = $1', [organizationId]);
 
     await pool.query('UPDATE employees SET manager_id = NULL WHERE organization_id = $1', [
@@ -122,11 +118,8 @@ after(async () => {
     ]);
 
     await pool.query('DELETE FROM employees WHERE organization_id = $1', [organizationId]);
-
     await pool.query('DELETE FROM users WHERE organization_id = $1', [organizationId]);
-
     await pool.query('DELETE FROM leave_types WHERE organization_id = $1', [organizationId]);
-
     await pool.query('DELETE FROM organizations WHERE id = $1', [organizationId]);
   }
 
@@ -219,6 +212,20 @@ test('HR Admin can review and approve a pending leave request', async () => {
 
   assert.equal(response.status, 200);
   assert.equal(data.request.status, 'approved');
+
+  const notifications = await api('/api/notifications', {
+    token: employeeToken,
+  });
+
+  assert.equal(notifications.response.status, 200);
+
+  const approvalNotification = notifications.data.notifications.find(
+    (notification) =>
+      notification.type === 'leave_approved' && notification.relatedId === leaveRequestId
+  );
+
+  assert.ok(approvalNotification);
+  assert.equal(approvalNotification.title, 'Leave request approved');
 });
 
 test('Approval deducts leave balance and employee can cancel approved leave', async () => {
@@ -245,6 +252,51 @@ test('Approval deducts leave balance and employee can cancel approved leave', as
   assert.equal(afterCancellation.response.status, 200);
   assert.equal(Number(afterCancellation.data.balances[0].usedDays), 0);
   assert.equal(Number(afterCancellation.data.balances[0].remainingDays), 10);
+});
+
+test('HR Admin can reject a leave request and employee receives notification', async () => {
+  const year = new Date().getFullYear();
+
+  const submitted = await api('/api/leave/requests', {
+    method: 'POST',
+    token: employeeToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-10`,
+      endDate: `${year}-12-11`,
+      days: 2,
+      reason: 'Personal work',
+    },
+  });
+
+  assert.equal(submitted.response.status, 201);
+  rejectedLeaveRequestId = submitted.data.request.id;
+
+  const reviewed = await api(`/api/leave/requests/${rejectedLeaveRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: {
+      decision: 'rejected',
+      note: 'Insufficient staffing',
+    },
+  });
+
+  assert.equal(reviewed.response.status, 200);
+  assert.equal(reviewed.data.request.status, 'rejected');
+
+  const notifications = await api('/api/notifications', {
+    token: employeeToken,
+  });
+
+  assert.equal(notifications.response.status, 200);
+
+  const rejectionNotification = notifications.data.notifications.find(
+    (notification) =>
+      notification.type === 'leave_rejected' && notification.relatedId === rejectedLeaveRequestId
+  );
+
+  assert.ok(rejectionNotification);
+  assert.equal(rejectionNotification.title, 'Leave request rejected');
 });
 
 test('Leave API rejects cross-year leave requests', async () => {

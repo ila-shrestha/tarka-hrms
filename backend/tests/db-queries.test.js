@@ -1,6 +1,6 @@
-// Tests for the Developer 1 query functions. They run against the database in your .env,
-// create their own temporary companies, and delete them again when finished.
-// Run from the backend folder:  npm run test:db
+// Tests for database query functions.
+// They create uniquely named temporary organizations in the dedicated test database.
+// Run from the backend folder: npm run test:db
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -88,14 +88,6 @@ before(async () => {
 });
 
 after(async () => {
-  // const tables = ['task_status_history', 'task_assignments', 'tasks', 'feedback', 'performance_reviews',
-  //   'review_cycles', 'leave_requests', 'leave_balances', 'leave_types', 'session_breaks',
-  //   'work_sessions', 'employees', 'users', 'organizations'];
-  // await pool.query(`UPDATE leave_requests SET status = 'cancelled' WHERE organization_id = ANY($1::int[]) AND status = 'approved'`, [orgIds]);
-  // for (const table of tables) {
-  //   const column = table === 'organizations' ? 'id' : 'organization_id';
-  //   await pool.query(`DELETE FROM ${table} WHERE ${column} = ANY($1::int[])`, [orgIds]);
-  // }
   await pool.end();
 });
 
@@ -472,7 +464,7 @@ test('reports return numbers for the right organization only', async () => {
   const byEmployee = await reports.taskCompletionByEmployee(A);
   assert.equal(byEmployee.find((r) => r.fullName === 'Worker One').completionRate, 100);
 
-  const hours = await reports.monthlyHours(A, { employeeId: w1.id });
+  const hours = await reports.monthlyHours(A, { employeeIds: [w1.id] });
   assert.equal(hours.length, 1);
   assert.equal(hours[0].sessions, 1);
   assert.equal(typeof hours[0].workedHours, 'number');

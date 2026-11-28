@@ -5,6 +5,10 @@ import authRoutes from './modules/auth/auth.routes.js';
 import employeeRoutes from './modules/employees/employees.routes.js';
 import attendanceRoutes from './modules/attendance/attendance.routes.js';
 import leaveRoutes from './modules/leave/leave.routes.js';
+import taskRoutes from './modules/tasks/tasks.routes.js';
+import performanceRoutes from './modules/performance/performance.routes.js';
+import reportsRoutes from './modules/reports/reports.routes.js';
+import notificationRoutes from './modules/notifications/notifications.routes.js';
 
 const app = express();
 
@@ -22,6 +26,18 @@ app.use('/api/attendance', attendanceRoutes);
 
 // Leave management routes
 app.use('/api/leave', leaveRoutes);
+
+// Task management routes
+app.use('/api/tasks', taskRoutes);
+
+//Performance routes
+app.use('/api/performance', performanceRoutes);
+
+// Reports
+app.use('/api/reports', reportsRoutes);
+
+//Notifications
+app.use('/api/notifications', notificationRoutes);
 
 // Home route
 app.get('/', (req, res) => {
