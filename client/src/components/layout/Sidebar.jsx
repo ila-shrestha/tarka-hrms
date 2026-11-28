@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CalendarCheck,
   ChartNoAxesCombined,
   CircleHelp,
   ClipboardList,
@@ -37,6 +38,9 @@ function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () =
         </span>
         <a className={`nav-link${activeSection === "daily-log" ? " active" : ""}`} href="/employee/daily-log" aria-current={activeSection === "daily-log" ? "page" : undefined} onClick={onNavigate}>
           <Clock3 size={17} /> Daily Work Log
+        </a>
+        <a className={`nav-link${activeSection === "attendance" ? " active" : ""}`} href="/employee/attendance" aria-current={activeSection === "attendance" ? "page" : undefined} onClick={onNavigate}>
+          <CalendarCheck size={17} /> Attendance
         </a>
         <a className="nav-link" href="/employee/dashboard#weekly-analytics" onClick={onNavigate}>
           <ChartNoAxesCombined size={17} /> Weekly Reports
