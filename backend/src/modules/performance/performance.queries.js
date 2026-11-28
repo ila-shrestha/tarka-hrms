@@ -10,11 +10,19 @@ export function createReviewCycle(orgId, { name, startDate, endDate }, db = pool
 }
 
 export function listReviewCycles(orgId, db = pool) {
-  return many(`SELECT * FROM review_cycles WHERE organization_id = $1 ORDER BY start_date DESC`, [orgId], db);
+  return many(
+    `SELECT * FROM review_cycles WHERE organization_id = $1 ORDER BY start_date DESC`,
+    [orgId],
+    db
+  );
 }
 
 // Create or update a DRAFT review. Returns null if the review is already submitted.
-export function saveReview(orgId, { cycleId, employeeId, reviewerId, rating = null, summary = null }, db = pool) {
+export function saveReview(
+  orgId,
+  { cycleId, employeeId, reviewerId, rating = null, summary = null },
+  db = pool
+) {
   return one(
     `INSERT INTO performance_reviews (organization_id, cycle_id, employee_id, reviewer_id, rating, summary)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -50,7 +58,12 @@ export function acknowledgeReview(orgId, reviewId, employeeId, db = pool) {
 }
 
 // Employees only see reviews that are submitted or acknowledged; reviewers see drafts too.
-export function listReviewsForEmployee(orgId, employeeId, { includeDrafts = false } = {}, db = pool) {
+export function listReviewsForEmployee(
+  orgId,
+  employeeId,
+  { includeDrafts = false } = {},
+  db = pool
+) {
   return many(
     `SELECT r.*, c.name AS cycle_name, rv.full_name AS reviewer_name
        FROM performance_reviews r
@@ -64,7 +77,11 @@ export function listReviewsForEmployee(orgId, employeeId, { includeDrafts = fals
   );
 }
 
-export function createFeedback(orgId, { fromEmployeeId, toEmployeeId, category = 'general', message }, db = pool) {
+export function createFeedback(
+  orgId,
+  { fromEmployeeId, toEmployeeId, category = 'general', message },
+  db = pool
+) {
   return one(
     `INSERT INTO feedback (organization_id, from_employee_id, to_employee_id, category, message)
      VALUES ($1, $2, $3, $4, $5) RETURNING *`,
@@ -81,6 +98,73 @@ export function listFeedbackForEmployee(orgId, employeeId, db = pool) {
       WHERE f.organization_id = $1 AND f.to_employee_id = $2
       ORDER BY f.created_at DESC`,
     [orgId, employeeId],
+    db
+  );
+}
+
+// Get a review cycle by ID.
+export function getReviewCycleById(orgId, cycleId, db = pool) {
+  return one(
+    `SELECT * FROM review_cycles
+      WHERE organization_id = $1 AND id = $2`,
+    [orgId, cycleId],
+    db
+  );
+}
+
+// Change a review cycle between open and closed.
+export function updateReviewCycleStatus(orgId, cycleId, status, db = pool) {
+  return one(
+    `UPDATE review_cycles
+        SET status = $3
+      WHERE organization_id = $1 AND id = $2
+      RETURNING *`,
+    [orgId, cycleId, status],
+    db
+  );
+}
+
+// Reviews assigned to a particular reviewer, including drafts.
+export function listReviewsForReviewer(orgId, reviewerId, db = pool) {
+  return many(
+    `SELECT r.*, c.name AS cycle_name, e.full_name AS employee_name
+       FROM performance_reviews r
+       JOIN review_cycles c
+         ON c.id = r.cycle_id AND c.organization_id = r.organization_id
+       JOIN employees e
+         ON e.id = r.employee_id AND e.organization_id = r.organization_id
+      WHERE r.organization_id = $1 AND r.reviewer_id = $2
+      ORDER BY c.start_date DESC, e.full_name`,
+    [orgId, reviewerId],
+    db
+  );
+}
+
+// All organization reviews, for HR Admin.
+export function listAllReviews(orgId, db = pool) {
+  return many(
+    `SELECT r.*, c.name AS cycle_name,
+            e.full_name AS employee_name,
+            rv.full_name AS reviewer_name
+       FROM performance_reviews r
+       JOIN review_cycles c
+         ON c.id = r.cycle_id AND c.organization_id = r.organization_id
+       JOIN employees e
+         ON e.id = r.employee_id AND e.organization_id = r.organization_id
+       JOIN employees rv
+         ON rv.id = r.reviewer_id AND rv.organization_id = r.organization_id
+      WHERE r.organization_id = $1
+      ORDER BY c.start_date DESC, e.full_name`,
+    [orgId],
+    db
+  );
+}
+
+export function getReviewById(orgId, reviewId, db = pool) {
+  return one(
+    `SELECT * FROM performance_reviews
+      WHERE organization_id = $1 AND id = $2`,
+    [orgId, reviewId],
     db
   );
 }

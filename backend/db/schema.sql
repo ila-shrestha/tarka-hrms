@@ -50,6 +50,43 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower
 
 CREATE INDEX IF NOT EXISTS idx_users_organization
     ON users (organization_id);
+
+-- 4. notifications: messages sent to individual user accounts
+CREATE TABLE IF NOT EXISTS notifications (
+    id               SERIAL PRIMARY KEY,
+    organization_id  INTEGER NOT NULL,
+    user_id          INTEGER NOT NULL,
+    type             VARCHAR(50) NOT NULL,
+    title            VARCHAR(150) NOT NULL,
+    message          TEXT NOT NULL,
+    related_type     VARCHAR(50),
+    related_id       INTEGER,
+    is_read          BOOLEAN NOT NULL DEFAULT FALSE,
+    read_at          TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    -- The recipient must belong to the same organization.
+    FOREIGN KEY (user_id, organization_id)
+        REFERENCES users (id, organization_id)
+        ON DELETE CASCADE,
+
+    -- Read status and timestamp must stay consistent.
+    CHECK (
+        (is_read = FALSE AND read_at IS NULL)
+        OR
+        (is_read = TRUE AND read_at IS NOT NULL)
+    )
+);
+
+-- Retrieve a user's notifications, newest first.
+CREATE INDEX IF NOT EXISTS idx_notifications_user
+    ON notifications (organization_id, user_id, created_at DESC);
+
+-- Retrieve unread notifications efficiently.
+CREATE INDEX IF NOT EXISTS idx_notifications_unread
+    ON notifications (organization_id, user_id)
+    WHERE is_read = FALSE;
+
 -- 4. employees: HR records
 CREATE TABLE IF NOT EXISTS employees (
     id               SERIAL PRIMARY KEY,
