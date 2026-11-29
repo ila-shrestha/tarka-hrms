@@ -20,9 +20,6 @@ export default function AttendancePage() {
           <h1>Attendance</h1>
           <p>Check in, take a break, and wrap up your day.</p>
         </div>
-        <div className="attendance-demo-label" role="note">
-          <span aria-hidden="true" /> Demo data · actions are simulated
-        </div>
       </header>
 
       {attendance.error && (
