@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { AlertCircle, Check, RotateCw, Sparkles } from "lucide-react";
 import { Button } from "../../components/ui/button";
-import { employee } from "../../data/employee";
 import LeaveAssistant from "../leave/LeaveAssistant";
 import LeaveBalances from "../leave/LeaveBalances";
 import LeaveCalendar from "../leave/LeaveCalendar";
@@ -11,7 +10,8 @@ import LeaveHistory from "../leave/LeaveHistory";
 import { generateLeaveApplication } from "../leave/leaveApplicationGenerator";
 import { useLeaveStudio } from "../leave/useLeaveStudio";
 import type { LeaveApplicationDraft } from "../leave/types";
-
+import { employee } from "../../data/employee";
+import { useEmployeeProfile } from "../../contexts/EmployeeProfileContext";
 const emptyDraft: LeaveApplicationDraft = {
   leaveTypeId: "",
   startDate: "",
@@ -22,6 +22,7 @@ const emptyDraft: LeaveApplicationDraft = {
 
 export default function LeaveStudioPage() {
   const leave = useLeaveStudio();
+  const { employee } = useEmployeeProfile();
   const [draft, setDraft] = useState<LeaveApplicationDraft>(emptyDraft);
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState("");
@@ -109,7 +110,7 @@ export default function LeaveStudioPage() {
           <h1>Leave Studio</h1>
           <p>Your time. Your plans. Your choice.</p>
         </div>
-        <div className="leave-demo-label"><span aria-hidden="true" /> Temporary preview · leave API not connected</div>
+        {/* <div className="leave-demo-label"><span aria-hidden="true" /> Temporary preview · leave API not connected</div> */}
       </header>
 
       {leave.error && (

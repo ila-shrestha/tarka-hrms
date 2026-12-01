@@ -1,16 +1,18 @@
+
 "use client";
 
 import { AlertCircle, Check, RotateCw } from "lucide-react";
-import { employee } from "../../data/employee";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { Skeleton } from "../../components/ui/skeleton";
+import { useEmployeeProfile } from "../../contexts/EmployeeProfileContext";
 import AttendanceHistory from "../attendance/AttendanceHistory";
 import AttendanceIdentityCard from "../attendance/AttendanceIdentityCard";
 import { useAttendance } from "../attendance/useAttendance";
 
 export default function AttendancePage() {
   const attendance = useAttendance();
+  const { employee } = useEmployeeProfile();
 
   return (
     <main className="attendance-page">
@@ -31,15 +33,25 @@ export default function AttendancePage() {
           </Button>
         </div>
       )}
+
       {attendance.notice && (
         <div className="attendance-message attendance-success" role="status">
           <Check size={17} /> {attendance.notice}
-          <button type="button" aria-label="Dismiss message" onClick={attendance.dismissMessages}>×</button>
+          <button
+            type="button"
+            aria-label="Dismiss message"
+            onClick={attendance.dismissMessages}
+          >
+            ×
+          </button>
         </div>
       )}
 
       {attendance.loading ? (
-        <Card className="attendance-identity-card attendance-loading-card" aria-label="Loading attendance">
+        <Card
+          className="attendance-identity-card attendance-loading-card"
+          aria-label="Loading attendance"
+        >
           <CardContent>
             <Skeleton className="attendance-skeleton-line" />
             <Skeleton className="attendance-skeleton-hero" />
@@ -65,10 +77,16 @@ export default function AttendancePage() {
         <div className="attendance-message attendance-error" role="alert">
           <AlertCircle size={18} />
           <span>{attendance.historyError}</span>
-          <Button variant="ghost" onClick={() => void attendance.retry()}>Retry</Button>
+          <Button variant="ghost" onClick={() => void attendance.retry()}>
+            Retry
+          </Button>
         </div>
       )}
-      <AttendanceHistory records={attendance.history} loading={attendance.historyLoading} />
+
+      <AttendanceHistory
+        records={attendance.history}
+        loading={attendance.historyLoading}
+      />
     </main>
   );
 }
