@@ -241,6 +241,13 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       };
     }
 
+    if (request.employeeId === reviewer.id) {
+      throw {
+        status: 403,
+        message: 'You cannot review your own leave request',
+      };
+    }
+
     // Managers may only review requests belonging to direct reports.
     if (role === 'manager' && request.employeeId !== undefined) {
       const directReports = await employeeQueries.listDirectReports(organizationId, reviewer.id);
@@ -317,4 +324,46 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
 
       return result;
     });
+  });
+
+// HR Admin views all leave requests in their organization.
+export const getOrganizationLeaveRequests = (organizationId, filters = {}) =>
+  run(async () => {
+    const { status, employeeId } = filters;
+
+    const allowedStatuses = ['pending', 'approved', 'rejected', 'cancelled'];
+
+    if (status && !allowedStatuses.includes(status)) {
+      throw { status: 400, message: 'Invalid leave request status' };
+    }
+
+    let parsedEmployeeId = null;
+
+    if (employeeId !== undefined && employeeId !== '') {
+      parsedEmployeeId = Number(employeeId);
+
+      if (!Number.isInteger(parsedEmployeeId) || parsedEmployeeId <= 0) {
+        throw { status: 400, message: 'Invalid employee ID' };
+      }
+    }
+
+    return leaveQueries.listOrganizationLeaveRequests(organizationId, {
+      status,
+      employeeId: parsedEmployeeId,
+    });
+  });
+
+// HR Admin views all employees' leave balances.
+export const getOrganizationLeaveBalances = (organizationId, requestedYear) =>
+  run(async () => {
+    const year =
+      requestedYear === undefined || requestedYear === ''
+        ? new Date().getFullYear()
+        : Number(requestedYear);
+
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      throw { status: 400, message: 'Invalid leave balance year' };
+    }
+
+    return leaveQueries.ensureOrganizationLeaveBalances(organizationId, year);
   });
