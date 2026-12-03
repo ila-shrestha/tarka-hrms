@@ -410,3 +410,91 @@ test('Leave API rejects cross-year leave requests', async () => {
   assert.equal(response.status, 400);
   assert.match(data.message, /cross into another year/i);
 });
+
+test('HR Admin can view and filter organization-wide leave requests', async () => {
+  const year = new Date().getFullYear();
+
+  const submitted = await api('/api/leave/requests', {
+    method: 'POST',
+    token: employeeToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-15`,
+      endDate: `${year}-12-15`,
+      days: 1,
+      reason: 'Organization history test',
+    },
+  });
+
+  assert.equal(submitted.response.status, 201);
+
+  const allRequests = await api('/api/leave/requests', {
+    token: adminToken,
+  });
+
+  assert.equal(allRequests.response.status, 200);
+  assert.ok(allRequests.data.requests.some((request) => request.id === submitted.data.request.id));
+
+  const filtered = await api('/api/leave/requests?status=pending', {
+    token: adminToken,
+  });
+
+  assert.equal(filtered.response.status, 200);
+  assert.ok(filtered.data.requests.every((request) => request.status === 'pending'));
+
+  const employeeFiltered = await api(`/api/leave/requests?employeeId=${employee.id}`, {
+    token: adminToken,
+  });
+
+  assert.equal(employeeFiltered.response.status, 200);
+  assert.ok(employeeFiltered.data.requests.every((request) => request.employeeId === employee.id));
+});
+
+test('Only HR Admin can view organization-wide leave requests', async () => {
+  for (const token of [employeeToken, managerToken]) {
+    const { response } = await api('/api/leave/requests', { token });
+    assert.equal(response.status, 403);
+  }
+});
+
+test('HR Admin can view organization-wide leave balances', async () => {
+  const year = new Date().getFullYear();
+
+  const { response, data } = await api(`/api/leave/balances?year=${year}`, { token: adminToken });
+
+  assert.equal(response.status, 200);
+  assert.ok(data.balances.length > 0);
+
+  const employeeBalance = data.balances.find((balance) => balance.employeeId === employee.id);
+
+  assert.ok(employeeBalance);
+  assert.equal(employeeBalance.leaveTypeId, leaveTypeId);
+  assert.equal(employeeBalance.year, year);
+});
+
+test('Only HR Admin can view organization-wide leave balances', async () => {
+  for (const token of [employeeToken, managerToken]) {
+    const { response } = await api('/api/leave/balances', { token });
+    assert.equal(response.status, 403);
+  }
+});
+
+test('Organization-wide leave endpoints reject invalid filters', async () => {
+  const invalidStatus = await api('/api/leave/requests?status=unknown', {
+    token: adminToken,
+  });
+
+  assert.equal(invalidStatus.response.status, 400);
+
+  const invalidEmployee = await api('/api/leave/requests?employeeId=abc', {
+    token: adminToken,
+  });
+
+  assert.equal(invalidEmployee.response.status, 400);
+
+  const invalidYear = await api('/api/leave/balances?year=2200', {
+    token: adminToken,
+  });
+
+  assert.equal(invalidYear.response.status, 400);
+});
