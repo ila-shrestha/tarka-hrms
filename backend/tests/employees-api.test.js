@@ -365,21 +365,70 @@ test('HR Admin can update an employee in their organization', async () => {
   assert.equal(data.employee.jobTitle, 'QA Engineer');
 });
 
-test('HR Admin can deactivate an employee without deleting their record', async () => {
-  const { response, data } = await api(`/api/employees/${workerB.id}`, {
+test('HR Admin can deactivate and reactivate an employee account', async () => {
+  // 1. Confirm the employee can log in while active.
+  const beforeDeactivation = await api('/api/auth/login', {
+    method: 'POST',
+    body: {
+      email: workerB.email,
+      password: permanentPassword,
+    },
+  });
+
+  assert.equal(beforeDeactivation.response.status, 200);
+
+  // 2. Deactivate the employee.
+  const deactivated = await api(`/api/employees/${workerB.id}`, {
     method: 'DELETE',
     token: adminBToken,
   });
 
-  assert.equal(response.status, 200);
+  assert.equal(deactivated.response.status, 200);
+  assert.equal(deactivated.data.employee.status, 'inactive');
 
+  // 3. Confirm the employee record still exists.
   const employee = await api(`/api/employees/${workerB.id}`, {
     token: adminBToken,
   });
 
   assert.equal(employee.response.status, 200);
   assert.equal(employee.data.employee.status, 'inactive');
+
+  // 4. Confirm the inactive employee cannot log in.
+  const blockedLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: {
+      email: workerB.email,
+      password: permanentPassword,
+    },
+  });
+
+  assert.equal(blockedLogin.response.status, 403);
+  assert.equal(blockedLogin.data.message, 'Your account is inactive');
+  // 5. HR Admin reactivates the employee.
+  const reactivated = await api(`/api/employees/${workerB.id}`, {
+    method: 'PATCH',
+    token: adminBToken,
+    body: {
+      status: 'active',
+    },
+  });
+
+  assert.equal(reactivated.response.status, 200);
+  assert.equal(reactivated.data.employee.status, 'active');
+
+  // 6. Confirm the employee can log in again.
+  const afterReactivation = await api('/api/auth/login', {
+    method: 'POST',
+    body: {
+      email: workerB.email,
+      password: permanentPassword,
+    },
+  });
+
+  assert.equal(afterReactivation.response.status, 200);
 });
+
 test('HR Admin cannot update unsupported employee fields', async () => {
   const { response, data } = await api(`/api/employees/${workerA.id}`, {
     method: 'PATCH',
@@ -410,4 +459,230 @@ test('Employee API rejects an empty update body', async () => {
 
   assert.equal(response.status, 400);
   assert.ok(data.message);
+});
+
+test('HR Admin cannot update an employee with an invalid status', async () => {
+  const { response, data } = await api(`/api/employees/${workerA.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { status: 'terminated' },
+  });
+
+  assert.equal(response.status, 400);
+  assert.ok(data.message);
+});
+
+test('HR Admin cannot update an employee with an empty full name', async () => {
+  const { response, data } = await api(`/api/employees/${workerA.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { fullName: '   ' },
+  });
+
+  assert.equal(response.status, 400);
+  assert.ok(data.message);
+});
+
+test('HR Admin cannot update an employee with an invalid join date', async () => {
+  const { response, data } = await api(`/api/employees/${workerA.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { joinDate: '2026-02-30' },
+  });
+
+  assert.equal(response.status, 400);
+  assert.ok(data.message);
+});
+
+test('HR Admin cannot update an employee with an invalid manager ID', async () => {
+  const { response, data } = await api(`/api/employees/${workerA.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { managerId: 0 },
+  });
+
+  assert.equal(response.status, 400);
+  assert.ok(data.message);
+});
+
+test('HR Admin cannot update an employee with a non-string phone number', async () => {
+  const { response, data } = await api(`/api/employees/${workerA.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { phone: 9800000000 },
+  });
+
+  assert.equal(response.status, 400);
+  assert.ok(data.message);
+});
+
+test('HR Admin cannot update an employee from another organization', async () => {
+  // Get the employee's original details using their own organization's admin.
+  const before = await api(`/api/employees/${workerB.id}`, {
+    token: adminBToken,
+  });
+
+  assert.equal(before.response.status, 200);
+
+  // Try to update that employee using Organization A's HR Admin.
+  const attemptedUpdate = await api(`/api/employees/${workerB.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: {
+      department: 'Unauthorized Department',
+      jobTitle: 'Unauthorized Job',
+    },
+  });
+
+  assert.equal(attemptedUpdate.response.status, 404);
+  assert.equal(attemptedUpdate.data.message, 'Employee not found');
+
+  // Verify that the employee's details remain unchanged.
+  const after = await api(`/api/employees/${workerB.id}`, {
+    token: adminBToken,
+  });
+
+  assert.equal(after.response.status, 200);
+  assert.equal(after.data.employee.department, before.data.employee.department);
+  assert.equal(after.data.employee.jobTitle, before.data.employee.jobTitle);
+});
+
+test('HR Admin cannot create an employee with invalid required fields', async () => {
+  // Invalid email.
+  const invalidEmail = await api('/api/employees', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      email: 'not-an-email',
+      password: temporaryPassword,
+      employeeCode: 'INVALID01',
+      fullName: 'Invalid Email Employee',
+    },
+  });
+
+  assert.equal(invalidEmail.response.status, 400);
+  assert.equal(invalidEmail.data.message, 'Invalid email address');
+
+  // Password shorter than 8 characters.
+  const shortPassword = await api('/api/employees', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      email: `short.password.${stamp}@test.test`,
+      password: 'short',
+      employeeCode: 'INVALID02',
+      fullName: 'Short Password Employee',
+    },
+  });
+
+  assert.equal(shortPassword.response.status, 400);
+  assert.match(shortPassword.data.message, /at least 8 characters/);
+
+  // Missing required full name.
+  const missingName = await api('/api/employees', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      email: `missing.name.${stamp}@test.test`,
+      password: temporaryPassword,
+      employeeCode: 'INVALID03',
+    },
+  });
+
+  assert.equal(missingName.response.status, 400);
+  assert.ok(missingName.data.message);
+});
+
+test('HR Admin can filter and paginate employee lists', async () => {
+  // Set predictable values for this test.
+  const update = await api(`/api/employees/${workerA.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: {
+      department: 'Quality Assurance',
+      status: 'on_leave',
+    },
+  });
+
+  assert.equal(update.response.status, 200);
+
+  // Filter by department.
+  const departmentFilter = await api('/api/employees?department=Quality%20Assurance', {
+    token: adminToken,
+  });
+
+  assert.equal(departmentFilter.response.status, 200);
+  assert.ok(departmentFilter.data.employees.some((employee) => employee.id === workerA.id));
+  assert.ok(
+    departmentFilter.data.employees.every((employee) => employee.department === 'Quality Assurance')
+  );
+
+  // Filter by status.
+  const statusFilter = await api('/api/employees?status=on_leave', {
+    token: adminToken,
+  });
+
+  assert.equal(statusFilter.response.status, 200);
+  assert.ok(statusFilter.data.employees.some((employee) => employee.id === workerA.id));
+  assert.ok(statusFilter.data.employees.every((employee) => employee.status === 'on_leave'));
+
+  // Search by employee name.
+  const nameSearch = await api('/api/employees?search=API%20Worker%20A', {
+    token: adminToken,
+  });
+
+  assert.equal(nameSearch.response.status, 200);
+  assert.ok(nameSearch.data.employees.some((employee) => employee.id === workerA.id));
+
+  // Search by employee code.
+  const codeSearch = await api('/api/employees?search=EMP001', {
+    token: adminToken,
+  });
+
+  assert.equal(codeSearch.response.status, 200);
+  assert.ok(codeSearch.data.employees.some((employee) => employee.id === workerA.id));
+
+  // Pagination: fetch two consecutive pages.
+  const firstPage = await api('/api/employees?limit=1&offset=0', {
+    token: adminToken,
+  });
+
+  const secondPage = await api('/api/employees?limit=1&offset=1', {
+    token: adminToken,
+  });
+
+  assert.equal(firstPage.response.status, 200);
+  assert.equal(secondPage.response.status, 200);
+  assert.equal(firstPage.data.employees.length, 1);
+  assert.equal(secondPage.data.employees.length, 1);
+  assert.notEqual(firstPage.data.employees[0].id, secondPage.data.employees[0].id);
+});
+
+test('Employee list rejects invalid pagination values', async () => {
+  for (const query of ['limit=0', 'limit=201', 'offset=-1', 'limit=abc', 'offset=abc']) {
+    const { response, data } = await api(`/api/employees?${query}`, {
+      token: adminToken,
+    });
+
+    assert.equal(response.status, 400, `Expected 400 for ${query}`);
+    assert.equal(data.message, 'Invalid pagination values');
+  }
+});
+
+test('Employee list rejects invalid filters', async () => {
+  const invalidQueries = [
+    'status=terminated',
+    'status=',
+    'department=',
+    'search=',
+    'status=ACTIVE',
+  ];
+
+  for (const query of invalidQueries) {
+    const { response } = await api(`/api/employees?${query}`, {
+      token: adminToken,
+    });
+
+    assert.equal(response.status, 400, `Expected 400 for ${query}`);
+  }
 });

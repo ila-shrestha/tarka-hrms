@@ -64,10 +64,30 @@ export const createEmployee = async (req, res) => {
   }
 };
 
-// HR Admin and Manager: list employees in their organization.
+const VALID_EMPLOYEE_STATUSES = ['active', 'on_leave', 'inactive'];
+
+// HR Admin: list employees in their organization.
 export const getEmployees = async (req, res) => {
   try {
     const { department, status, search } = req.query;
+
+    if (
+      (department !== undefined && (typeof department !== 'string' || !department.trim())) ||
+      (search !== undefined && (typeof search !== 'string' || !search.trim()))
+    ) {
+      return res.status(400).json({
+        message: 'Department and search must be non-empty strings',
+      });
+    }
+
+    if (
+      status !== undefined &&
+      (typeof status !== 'string' || !VALID_EMPLOYEE_STATUSES.includes(status))
+    ) {
+      return res.status(400).json({
+        message: 'Invalid employee status filter',
+      });
+    }
 
     const limit = Number(req.query.limit ?? 50);
     const offset = Number(req.query.offset ?? 0);
@@ -85,9 +105,9 @@ export const getEmployees = async (req, res) => {
     }
 
     const employees = await employeeService.getEmployees(req.user.organizationId, {
-      department,
+      department: department?.trim(),
       status,
-      search,
+      search: search?.trim(),
       limit,
       offset,
     });

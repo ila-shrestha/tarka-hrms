@@ -44,15 +44,26 @@ export const getLeaveTypes = (organizationId) =>
 // HR Admin creates a leave type.
 export const addLeaveType = (organizationId, data) =>
   run(async () => {
-    const name = String(data.name || '').trim();
-    const daysPerYear = Number(data.daysPerYear);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw { status: 400, message: 'Invalid leave type data' };
+    }
 
-    if (!name) {
+    if (typeof data.name !== 'string' || !data.name.trim()) {
       throw { status: 400, message: 'Leave type name is required' };
     }
 
+    const name = data.name.trim();
+    const daysPerYear = Number(data.daysPerYear);
+
     if (!Number.isFinite(daysPerYear) || daysPerYear < 0 || daysPerYear > 365) {
-      throw { status: 400, message: 'daysPerYear must be between 0 and 365' };
+      throw {
+        status: 400,
+        message: 'daysPerYear must be between 0 and 365',
+      };
+    }
+
+    if (data.isPaid !== undefined && typeof data.isPaid !== 'boolean') {
+      throw { status: 400, message: 'isPaid must be a boolean' };
     }
 
     return leaveQueries.createLeaveType(organizationId, {
@@ -66,6 +77,7 @@ export const addLeaveType = (organizationId, data) =>
 export const getMyLeaveBalance = (organizationId, userId, requestedYear) =>
   run(async () => {
     const employee = await getEmployee(organizationId, userId);
+
     const year = requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
 
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
@@ -95,7 +107,10 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
       !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
       Number.isNaN(Date.parse(`${startDate}T00:00:00Z`))
     ) {
-      throw { status: 400, message: 'startDate must use YYYY-MM-DD format' };
+      throw {
+        status: 400,
+        message: 'startDate must use YYYY-MM-DD format',
+      };
     }
 
     if (
@@ -103,7 +118,10 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
       !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
       Number.isNaN(Date.parse(`${endDate}T00:00:00Z`))
     ) {
-      throw { status: 400, message: 'endDate must use YYYY-MM-DD format' };
+      throw {
+        status: 400,
+        message: 'endDate must use YYYY-MM-DD format',
+      };
     }
 
     if (endDate < startDate) {
@@ -111,11 +129,17 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
     }
 
     if (startDate.slice(0, 4) !== endDate.slice(0, 4)) {
-      throw { status: 400, message: 'Leave requests cannot cross into another year' };
+      throw {
+        status: 400,
+        message: 'Leave requests cannot cross into another year',
+      };
     }
 
     if (!Number.isFinite(days) || days <= 0 || days > 366) {
-      throw { status: 400, message: 'days must be greater than 0 and at most 366' };
+      throw {
+        status: 400,
+        message: 'days must be greater than 0 and at most 366',
+      };
     }
 
     const year = Number(startDate.slice(0, 4));
@@ -129,7 +153,10 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
     }
 
     if (Number(balance.remainingDays) < days) {
-      throw { status: 400, message: 'Insufficient remaining leave balance' };
+      throw {
+        status: 400,
+        message: 'Insufficient remaining leave balance',
+      };
     }
 
     return leaveQueries.createLeaveRequest(organizationId, {
@@ -208,7 +235,10 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
     }
 
     if (request.status !== 'pending') {
-      throw { status: 409, message: 'This request has already been reviewed' };
+      throw {
+        status: 409,
+        message: 'This request has already been reviewed',
+      };
     }
 
     // Managers may only review requests belonging to direct reports.
@@ -225,26 +255,31 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       }
     }
 
-    if (decision === 'approved') {
-      const year = Number(String(request.startDate).slice(0, 4));
-
-      const balances = await leaveQueries.ensureLeaveBalances(
-        organizationId,
-        request.employeeId,
-        year
-      );
-
-      const balance = balances.find((item) => item.leaveTypeId === request.leaveTypeId);
-
-      if (!balance || Number(balance.remainingDays) < Number(request.days)) {
-        throw {
-          status: 400,
-          message: 'Employee does not have enough remaining leave balance',
-        };
-      }
-    }
-
     return withTransaction(async (client) => {
+      if (decision === 'approved') {
+        const year = Number(String(request.startDate).slice(0, 4));
+
+        // Ensure the balance row exists within this transaction.
+        await leaveQueries.ensureLeaveBalances(organizationId, request.employeeId, year, client);
+
+        // Lock the balance row to prevent concurrent approvals
+        // from spending the same remaining leave days.
+        const balance = await leaveQueries.getLeaveBalanceForUpdate(
+          organizationId,
+          request.employeeId,
+          request.leaveTypeId,
+          year,
+          client
+        );
+
+        if (!balance || Number(balance.remainingDays) < Number(request.days)) {
+          throw {
+            status: 400,
+            message: 'Employee does not have enough remaining leave balance',
+          };
+        }
+      }
+
       const result = await leaveQueries.reviewLeaveRequest(
         organizationId,
         id,
@@ -255,9 +290,13 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       );
 
       if (!result) {
-        throw { status: 409, message: 'This request is no longer pending' };
+        throw {
+          status: 409,
+          message: 'This request is no longer pending',
+        };
       }
 
+      // Notify the employee within the same transaction.
       if (request.employeeUserId) {
         await notificationQueries.createNotification(
           organizationId,
@@ -278,10 +317,4 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
 
       return result;
     });
-
-    if (!result) {
-      throw { status: 409, message: 'This request is no longer pending' };
-    }
-
-    return result;
   });

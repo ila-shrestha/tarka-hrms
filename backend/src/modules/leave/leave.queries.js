@@ -44,6 +44,21 @@ export function getLeaveBalances(orgId, employeeId, year, db = pool) {
   );
 }
 
+export function getLeaveBalanceForUpdate(orgId, employeeId, leaveTypeId, year, db = pool) {
+  return one(
+    `SELECT id, employee_id, leave_type_id, year,
+            allocated_days, used_days, remaining_days
+       FROM leave_balances
+      WHERE organization_id = $1
+        AND employee_id = $2
+        AND leave_type_id = $3
+        AND year = $4
+      FOR UPDATE`,
+    [orgId, employeeId, leaveTypeId, year],
+    db
+  );
+}
+
 // ---------- requests ----------
 
 export function createLeaveRequest(

@@ -25,15 +25,35 @@ const EMPLOYEE_SELECT = `
 
 export function createEmployee(
   orgId,
-  { userId = null, managerId = null, employeeCode, fullName, phone = null, department = null,
-    jobTitle = null, joinDate = null, status = 'active' },
+  {
+    userId = null,
+    managerId = null,
+    employeeCode,
+    fullName,
+    phone = null,
+    department = null,
+    jobTitle = null,
+    joinDate = null,
+    status = 'active',
+  },
   db = pool
 ) {
   return one(
     `INSERT INTO employees
        (organization_id, user_id, manager_id, employee_code, full_name, phone, department, job_title, join_date, status)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-    [orgId, userId, managerId, employeeCode, fullName, phone, department, jobTitle, joinDate, status],
+    [
+      orgId,
+      userId,
+      managerId,
+      employeeCode,
+      fullName,
+      phone,
+      department,
+      jobTitle,
+      joinDate,
+      status,
+    ],
     db
   );
 }
@@ -65,15 +85,27 @@ export function createEmployeeWithUser(
 }
 
 export function getEmployeeById(orgId, employeeId, db = pool) {
-  return one(`${EMPLOYEE_SELECT} WHERE e.organization_id = $1 AND e.id = $2`, [orgId, employeeId], db);
+  return one(
+    `${EMPLOYEE_SELECT} WHERE e.organization_id = $1 AND e.id = $2`,
+    [orgId, employeeId],
+    db
+  );
 }
 
 // Find the employee profile that belongs to a logged-in user (users.id from the JWT).
 export function getEmployeeByUserId(orgId, userId, db = pool) {
-  return one(`${EMPLOYEE_SELECT} WHERE e.organization_id = $1 AND e.user_id = $2`, [orgId, userId], db);
+  return one(
+    `${EMPLOYEE_SELECT} WHERE e.organization_id = $1 AND e.user_id = $2`,
+    [orgId, userId],
+    db
+  );
 }
 
-export function listEmployees(orgId, { department, status, search, limit = 50, offset = 0 } = {}, db = pool) {
+export function listEmployees(
+  orgId,
+  { department, status, search, limit = 50, offset = 0 } = {},
+  db = pool
+) {
   return many(
     `${EMPLOYEE_SELECT}
       WHERE e.organization_id = $1
@@ -88,37 +120,64 @@ export function listEmployees(orgId, { department, status, search, limit = 50, o
 }
 
 export function listDirectReports(orgId, managerId, db = pool) {
-  return many(`${EMPLOYEE_SELECT} WHERE e.organization_id = $1 AND e.manager_id = $2 ORDER BY e.full_name`, [orgId, managerId], db);
+  return many(
+    `${EMPLOYEE_SELECT} WHERE e.organization_id = $1 AND e.manager_id = $2 ORDER BY e.full_name`,
+    [orgId, managerId],
+    db
+  );
 }
 
 // Change only the fields you pass. Unknown fields are ignored.
-export async function updateEmployee(orgId, employeeId, changes, db = pool) {
-  const assignments = [];
-  const values = [orgId, employeeId];
-  for (const [key, column] of Object.entries(UPDATABLE_FIELDS)) {
-    if (Object.hasOwn(changes, key)) {
-      values.push(changes[key]);
-      assignments.push(`${column} = $${values.length}`);
-    }
-  }
-  if (assignments.length === 0) return getEmployeeById(orgId, employeeId, db);
 
-  const updated = await one(
-    `UPDATE employees SET ${assignments.join(', ')}
-      WHERE organization_id = $1 AND id = $2 RETURNING id`,
-    values,
-    db
-  );
-  return updated ? getEmployeeById(orgId, employeeId, db) : null;
+export async function updateEmployee(orgId, employeeId, changes, db) {
+  const work = async (client) => {
+    const assignments = [];
+    const values = [orgId, employeeId];
+
+    for (const [key, column] of Object.entries(UPDATABLE_FIELDS)) {
+      if (Object.hasOwn(changes, key)) {
+        values.push(changes[key]);
+        assignments.push(`${column} = $${values.length}`);
+      }
+    }
+
+    if (assignments.length === 0) {
+      return getEmployeeById(orgId, employeeId, client);
+    }
+
+    const updated = await one(
+      `UPDATE employees
+       SET ${assignments.join(', ')}
+       WHERE organization_id = $1 AND id = $2
+       RETURNING id, user_id`,
+      values,
+      client
+    );
+
+    if (!updated) return null;
+
+    // Keep the linked login account in sync with employee status.
+    // "on_leave" employees must still be able to log in.
+    if (Object.hasOwn(changes, 'status') && updated.userId) {
+      const isActive = changes.status !== 'inactive';
+
+      await client.query(
+        `UPDATE users
+         SET is_active = $1
+         WHERE id = $2 AND organization_id = $3`,
+        [isActive, updated.userId, orgId]
+      );
+    }
+
+    return getEmployeeById(orgId, employeeId, client);
+  };
+
+  // Reuse an existing transaction when a client is supplied.
+  // Otherwise, create a transaction for both updates.
+  return db ? work(db) : withTransaction(work);
 }
 
 // Mark someone inactive and block their login. History is kept.
 export function deactivateEmployee(orgId, employeeId) {
-  return withTransaction(async (client) => {
-    const employee = await updateEmployee(orgId, employeeId, { status: 'inactive' }, client);
-    if (employee?.userId) {
-      await client.query(`UPDATE users SET is_active = FALSE WHERE id = $1 AND organization_id = $2`, [employee.userId, orgId]);
-    }
-    return employee;
-  });
+  return updateEmployee(orgId, employeeId, { status: 'inactive' });
 }
