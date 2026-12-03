@@ -1,56 +1,73 @@
-"use client";
-
-import { useCallback, useEffect, useRef, useState } from "react";
-import mockLeaveService from "./mockLeaveService";
+import { useCallback, useEffect, useState } from 'react';
+import realLeaveService from './leaveService';
 import type {
   LeaveBalance,
   LeaveRequest,
   LeaveService,
   LeaveType,
   SubmitLeaveRequestInput,
-} from "./types";
+} from './types';
 
-interface LeaveStudioData {
+export interface LeaveStudioData {
   leaveTypes: LeaveType[];
   balances: LeaveBalance[];
   requests: LeaveRequest[];
   loading: boolean;
   submitting: boolean;
   cancellingId: string | null;
-  error: string;
-  notice: string;
-  refresh: () => Promise<void>;
+  error: string | null;
+  notice: string | null;
   submitRequest: (input: SubmitLeaveRequestInput) => Promise<boolean>;
   cancelRequest: (requestId: string) => Promise<boolean>;
+  refresh: () => Promise<void>;
+  clearNotice: () => void;
   dismissMessages: () => void;
 }
 
-export function useLeaveStudio(service: LeaveService = mockLeaveService): LeaveStudioData {
+export function useLeaveStudio(service: LeaveService = realLeaveService): LeaveStudioData {
   const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([]);
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const actionInFlight = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [typesResult, balancesResult, requestsResult] = await Promise.allSettled([
+    setError(null);
+
+    const results = await Promise.allSettled([
       service.getLeaveTypes(),
       service.getBalances(),
       service.getRequests(),
     ]);
-    const errors: string[] = [];
-    if (typesResult.status === "fulfilled") setLeaveTypes(typesResult.value);
-    else errors.push("Leave types could not be loaded.");
-    if (balancesResult.status === "fulfilled") setBalances(balancesResult.value);
-    else errors.push("Leave balances could not be loaded.");
-    if (requestsResult.status === "fulfilled") setRequests(requestsResult.value);
-    else errors.push("Leave history could not be loaded.");
-    setError(errors.join(" "));
+
+    const [typesResult, balancesResult, requestsResult] = results;
+
+    if (typesResult.status === 'fulfilled') {
+      setLeaveTypes(typesResult.value);
+    }
+
+    if (balancesResult.status === 'fulfilled') {
+      setBalances(balancesResult.value);
+    }
+
+    if (requestsResult.status === 'fulfilled') {
+      setRequests(requestsResult.value);
+    }
+
+    const failedResult = results.find((result) => result.status === 'rejected');
+
+    if (failedResult?.status === 'rejected') {
+      setError(
+        failedResult.reason instanceof Error
+          ? failedResult.reason.message
+          : 'Unable to load leave information.'
+      );
+    }
+
     setLoading(false);
   }, [service]);
 
@@ -58,49 +75,51 @@ export function useLeaveStudio(service: LeaveService = mockLeaveService): LeaveS
     void refresh();
   }, [refresh]);
 
-  const submitRequest = useCallback(async (input: SubmitLeaveRequestInput) => {
-    if (actionInFlight.current) return false;
-    actionInFlight.current = true;
-    setSubmitting(true);
-    setError("");
-    setNotice("");
-    try {
-      await service.submitRequest(input);
-      setNotice("Your leave request has been submitted.");
-      await refresh();
-      return true;
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your request could not be submitted. Please try again.");
-      return false;
-    } finally {
-      actionInFlight.current = false;
-      setSubmitting(false);
-    }
-  }, [refresh, service]);
+  const submitRequest = useCallback(
+    async (input: SubmitLeaveRequestInput): Promise<boolean> => {
+      setSubmitting(true);
+      setError(null);
+      setNotice(null);
 
-  const cancelRequest = useCallback(async (requestId: string) => {
-    if (actionInFlight.current) return false;
-    actionInFlight.current = true;
-    setCancellingId(requestId);
-    setError("");
-    setNotice("");
-    try {
-      await service.cancelRequest(requestId);
-      setNotice("The leave request was cancelled.");
-      await refresh();
-      return true;
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The leave request could not be cancelled.");
-      return false;
-    } finally {
-      actionInFlight.current = false;
-      setCancellingId(null);
-    }
-  }, [refresh, service]);
+      try {
+        await service.submitRequest(input);
+        setNotice('Your leave request was submitted successfully.');
+        await refresh();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to submit your leave request.');
+        return false;
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [service, refresh]
+  );
+
+  const cancelRequest = useCallback(
+    async (requestId: string): Promise<boolean> => {
+      setCancellingId(requestId);
+      setError(null);
+      setNotice(null);
+
+      try {
+        await service.cancelRequest(requestId);
+        setNotice('Your leave request was cancelled successfully.');
+        await refresh();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to cancel your leave request.');
+        return false;
+      } finally {
+        setCancellingId(null);
+      }
+    },
+    [service, refresh]
+  );
 
   const dismissMessages = useCallback(() => {
-    setError("");
-    setNotice("");
+    setError(null);
+    setNotice(null);
   }, []);
 
   return {
@@ -112,9 +131,10 @@ export function useLeaveStudio(service: LeaveService = mockLeaveService): LeaveS
     cancellingId,
     error,
     notice,
-    refresh,
     submitRequest,
     cancelRequest,
+    refresh,
+    clearNotice: dismissMessages,
     dismissMessages,
   };
 }
