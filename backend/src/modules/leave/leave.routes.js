@@ -30,12 +30,16 @@ router.post('/types', authorizeRoles('hr_admin'), createLeaveType);
 // Current employee's balance.
 router.get('/balance/me', authorizeRoles('hr_admin', 'manager', 'employee'), getMyLeaveBalance);
 
-// Employee leave requests.
-router.post('/requests', authorizeRoles('employee'), submitLeaveRequest);
+// All roles can manage their own leave requests.
+router.post('/requests', authorizeRoles('employee', 'manager', 'hr_admin'), submitLeaveRequest);
 
-router.get('/requests/me', authorizeRoles('employee'), getMyLeaveRequests);
+router.get('/requests/me', authorizeRoles('employee', 'manager', 'hr_admin'), getMyLeaveRequests);
 
-router.patch('/requests/:id/cancel', authorizeRoles('employee'), cancelMyLeaveRequest);
+router.patch(
+  '/requests/:id/cancel',
+  authorizeRoles('employee', 'manager', 'hr_admin'),
+  cancelMyLeaveRequest
+);
 
 // Manager and HR Admin review.
 router.get('/requests/pending', authorizeRoles('manager', 'hr_admin'), getPendingLeaveRequests);

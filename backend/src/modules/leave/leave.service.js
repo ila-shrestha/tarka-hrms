@@ -241,6 +241,13 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       };
     }
 
+    if (request.employeeId === reviewer.id) {
+      throw {
+        status: 403,
+        message: 'You cannot review your own leave request',
+      };
+    }
+
     // Managers may only review requests belonging to direct reports.
     if (role === 'manager' && request.employeeId !== undefined) {
       const directReports = await employeeQueries.listDirectReports(organizationId, reviewer.id);
