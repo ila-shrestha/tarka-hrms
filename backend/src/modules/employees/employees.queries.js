@@ -181,3 +181,27 @@ export async function updateEmployee(orgId, employeeId, changes, db) {
 export function deactivateEmployee(orgId, employeeId) {
   return updateEmployee(orgId, employeeId, { status: 'inactive' });
 }
+export async function resetEmployeePassword(orgId, employeeId, passwordHash, db = pool) {
+  return one(
+    `UPDATE users
+     SET password_hash = $1,
+         must_change_password = TRUE
+     WHERE organization_id = $2
+       AND id = (
+         SELECT e.user_id
+         FROM employees e
+         JOIN users u
+           ON u.id = e.user_id
+          AND u.organization_id = e.organization_id
+         JOIN roles r
+           ON r.id = u.role_id
+         WHERE e.organization_id = $2
+           AND e.id = $3
+           AND e.user_id IS NOT NULL
+           AND r.name = 'employee'
+       )
+     RETURNING id`,
+    [passwordHash, orgId, employeeId],
+    db
+  );
+}

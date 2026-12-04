@@ -1,5 +1,7 @@
 import * as employeeQueries from './employees.queries.js';
 import { mapDbError } from '../../utils/dbErrors.js';
+import { randomBytes } from 'node:crypto';
+import { hashPassword } from '../../utils/password.js';
 
 const ALLOWED_CREATE_FIELDS = [
   'email',
@@ -157,4 +159,35 @@ export const getMyTeam = async (organizationId, userId) => {
   }
 
   return employeeQueries.listDirectReports(organizationId, manager.id);
+};
+
+export const resetEmployeePassword = async (organizationId, employeeId) => {
+  try {
+    if (!Number.isInteger(employeeId) || employeeId < 1) {
+      throw {
+        status: 400,
+        message: 'Invalid employee ID',
+      };
+    }
+
+    const temporaryPassword = randomBytes(12).toString('base64url');
+    const passwordHash = await hashPassword(temporaryPassword);
+
+    const updatedUser = await employeeQueries.resetEmployeePassword(
+      organizationId,
+      employeeId,
+      passwordHash
+    );
+
+    if (!updatedUser) {
+      throw {
+        status: 404,
+        message: 'Employee account not found',
+      };
+    }
+
+    return { temporaryPassword };
+  } catch (error) {
+    handleError(error);
+  }
 };
