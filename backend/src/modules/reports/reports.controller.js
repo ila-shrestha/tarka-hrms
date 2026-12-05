@@ -23,6 +23,11 @@ export const getHeadcountReport = handle((req) =>
   reportsService.getHeadcountReport(req.user.organizationId, req.user.userId, req.user.role)
 );
 
+// GET /api/reports/attendance
+export const getAttendanceSummary = handle((req) =>
+  reportsService.getAttendanceSummary(req.user.organizationId, req.user.userId, req.user.role, req.query.date, req.query.timezoneOffset)
+);
+
 // GET /api/reports/hours
 export const getMonthlyHoursReport = handle((req) =>
   reportsService.getMonthlyHoursReport(

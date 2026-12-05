@@ -37,6 +37,38 @@ export const getHeadcountReport = async (orgId, userId, role) => {
   return reportsQueries.headcountByDepartment(orgId);
 };
 
+export const getAttendanceSummary = async (orgId, userId, role, requestedDate, requestedOffset) => {
+  if (role !== 'hr_admin') {
+    fail(403, 'Only HR Admins can access organization attendance summaries');
+  }
+
+  const date = requestedDate ?? new Date().toISOString().slice(0, 10);
+  const timezoneOffsetMinutes = requestedOffset === undefined ? 0 : Number(requestedOffset);
+  if (
+    typeof date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(Date.parse(`${date}T00:00:00Z`)) ||
+    new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
+  ) {
+    fail(400, 'date must be a valid date in YYYY-MM-DD format');
+  }
+  if (!Number.isInteger(timezoneOffsetMinutes) || Math.abs(timezoneOffsetMinutes) > 840) {
+    fail(400, 'timezoneOffset must be an integer between -840 and 840');
+  }
+
+  const summary = await reportsQueries.attendanceSummary(orgId, date, timezoneOffsetMinutes);
+  const totalActive = Number(summary?.totalActive ?? 0);
+  const present = Number(summary?.present ?? 0);
+  return {
+    date,
+    totalActive,
+    present,
+    absent: Math.max(0, totalActive - present),
+    working: Number(summary?.working ?? 0),
+    onBreak: Number(summary?.onBreak ?? 0),
+  };
+};
+
 export const getMonthlyHoursReport = async (orgId, userId, role, filters = {}) => {
   const employeeIds = await getScope(orgId, userId, role);
 

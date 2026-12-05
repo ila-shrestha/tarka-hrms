@@ -66,7 +66,12 @@ export function EmployeeProfileProvider({
             const user = JSON.parse(storedUser);
 
             if (user.role !== "employee") {
-                router.replace("/");
+                const workspace = user.role === "hr_admin"
+                    ? "/hr/dashboard"
+                    : user.role === "manager"
+                        ? "/manager/dashboard"
+                        : "/";
+                router.replace(workspace);
                 return;
             }
 
