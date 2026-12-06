@@ -33,7 +33,7 @@
 .hr-nav-link.is-disabled { color:#a4aca3; cursor:help; }
 .hr-nav-link.is-disabled:hover { background:#ede-fe8; }
 .hr-nav-label { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hr-nav-code { flex:none; color:#a3aea4; font-size:8px; font-weight:700; letter-spacing:.025em; white-space:nowrap; }
+
 .hr-nav-add { display:grid; width:23px; height:23px; flex:none; place-items:center; border:1px solid #c8ddce; border-radius:7px; background:#f7fbf5; color:#38816d; cursor:pointer; }
 .hr-nav-action-row { display:flex; align-items:center; gap:3px; }.hr-nav-action-row > .hr-nav-link { flex:1; }
 .hr-nav-add:hover { background:#dceee3; }
@@ -76,9 +76,7 @@
 .hr-overview-stat-top svg { color:#9dc8a8; }
 .hr-overview-stat strong { margin-top:10px; color:#fbfcf4; font-size:29px; font-weight:650; letter-spacing:-.06em; line-height:1; font-variant-numeric:tabular-nums; }
 .hr-overview-stat small { overflow:hidden; margin-top:7px; color:#c0d5c8; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
-.hr-overview-orbit { position:absolute; z-index:0; width:230px; height:230px; border:1px solid rgba(217,239,222,.08); border-radius:50%; pointer-events:none; }
-.orbit-one { top:-175px; right:12%; }.orbit-two { top:-139px; right:15%; width:160px; height:160px; }
-.hr-overview-spark { position:absolute; right:5%; bottom:5px; color:rgba(222,238,191,.24); font-size:55px; }
+
 .hr-summary-skeleton { z-index:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-content:center; }
 .hr-summary-skeleton > div { display:grid; gap:10px; border-left:1px solid rgba(223,240,222,.17); padding:4px 15px; }.hr-skeleton-stat-label { width:80%; height:10px; background:rgba(240,248,235,.14)!important; }.hr-skeleton-stat-value { width:60%; height:29px; background:rgba(240,248,235,.14)!important; }
 .hr-overview-grid { display:grid; grid-template-columns:minmax(280px,.9fr) minmax(400px,1.35fr); gap:14px; margin-top:14px; }
@@ -86,7 +84,7 @@
 .hr-section-header.ui-card-header { display:flex; flex-direction:row; align-items:flex-start; justify-content:space-between; gap:12px; padding:17px 18px 10px; }
 .hr-section-header .ui-card-title { margin:4px 0 0; color:#30473a; font-size:15px; font-weight:700; letter-spacing:-.035em; }
 .hr-section-header .ui-card-description { margin:4px 0 0; color:#92a096; font-size:10px; line-height:1.5; }
-.hr-section-icon { display:grid; width:31px; height:31px; flex:none; place-items:center; border:1px solid #e2e9dc; border-radius:10px; background:#f3f6ec; color:#659277; }
+
 .hr-department-content.ui-card-content,.hr-attendance-content.ui-card-content { padding:0 18px 15px; }
 .hr-department-chart { height:142px; }
 .hr-chart-legend { display:flex; justify-content:flex-end; gap:13px; margin-top:-2px; color:#85928a; font-size:9px; }.hr-chart-legend span { display:flex; align-items:center; gap:5px; }.hr-chart-legend i { width:7px; height:7px; border-radius:2px; }.legend-total { background:#b6c8ad; }.legend-active { background:#23977f; }
@@ -119,10 +117,34 @@
 .hr-timeline-list { display:grid; }.hr-timeline-item { position:relative; display:grid; grid-template-columns:25px minmax(0,1fr); gap:10px; padding:9px 0; }.hr-timeline-item:first-child { padding-top:2px; }.hr-timeline-mark { z-index:1; display:grid; width:25px; height:25px; place-items:center; border:1px solid #dceadd; border-radius:9px; background:#f1f6ea; color:#669477; }.mark-1 { background:#ecf4ed; color:#4e9b8c; }.mark-2 { background:#f7f2e5; color:#ad9461; }.hr-timeline-line { position:absolute; top:29px; bottom:-8px; left:12px; width:1px; background:#e7ece3; }.hr-timeline-item:last-child .hr-timeline-line { display:none; }.hr-timeline-item > div { display:grid; gap:3px; padding-top:1px; }.hr-timeline-item strong { color:#506858; font-size:9px; }.hr-timeline-item p { margin:0; color:#829186; font-size:8px; }.hr-timeline-item small { color:#a0aaa0; font-size:8px; }
 .hr-cycle-row { display:flex; align-items:center; gap:9px; border-top:1px solid #edf0e9; padding:9px 0; }.hr-cycle-row:first-child { border-top:0; padding-top:2px; }.hr-cycle-date { display:grid; width:31px; height:34px; flex:none; place-content:center; justify-items:center; border:1px solid #e1e9dd; border-radius:9px; background:#f4f7ee; color:#52765f; }.hr-cycle-date b { font-size:12px; line-height:1; }.hr-cycle-date small { margin-top:2px; font-size:7px; text-transform:uppercase; }.hr-cycle-row > div { display:grid; min-width:0; flex:1; gap:3px; }.hr-cycle-row > div strong { overflow:hidden; color:#546b5a; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }.hr-cycle-row > div span { color:#9aa69a; font-size:8px; }.hr-cycle-row > div i { margin:0 2px; color:#c1cabe; font-style:normal; }.hr-cycle-row .ui-badge { min-height:18px; padding:2px 6px; font-size:7px; text-transform:capitalize; }
 .hr-empty-message { display:grid; min-height:105px; align-content:center; justify-items:center; gap:5px; padding:12px; color:#84a18c; text-align:center; }.hr-empty-message > span { display:grid; width:29px; height:29px; place-items:center; border-radius:10px; background:#f0f5e9; color:#70967b; }.hr-empty-message strong { color:#637a68; font-size:10px; }.hr-empty-message p { max-width:260px; margin:0; color:#99a59a; font-size:8px; line-height:1.45; }
-.hr-report-card { position:relative; overflow:hidden; padding:16px!important; background:#edf2e4!important; }.hr-report-decoration { display:grid; width:32px; height:32px; place-items:center; margin-bottom:15px; border-radius:10px; background:#dce8d3; color:#5b896c; }.hr-report-card h3 { margin:5px 0 0; color:#395a46; font-size:15px; letter-spacing:-.035em; }.hr-report-card p { margin:7px 0 12px; color:#788a79; font-size:9px; line-height:1.6; }.hr-report-card a { display:inline-flex; align-items:center; gap:5px; color:#348269; font-size:9px; font-weight:750; text-decoration:none; }.hr-report-card a:hover { text-decoration:underline; }
+.hr-report-card { position:relative; overflow:hidden; padding:16px!important; background:#edf2e4!important; }.hr-report-card h3 { margin:5px 0 0; color:#395a46; font-size:15px; letter-spacing:-.035em; }.hr-report-card p { margin:7px 0 12px; color:#788a79; font-size:9px; line-height:1.6; }.hr-report-card a { display:inline-flex; align-items:center; gap:5px; color:#348269; font-size:9px; font-weight:750; text-decoration:none; }.hr-report-card a:hover { text-decoration:underline; }
 .hr-toast { position:fixed; z-index:100; top:78px; right:22px; display:flex; max-width:min(430px,calc(100vw - 28px)); align-items:center; gap:9px; border:1px solid #d5e8d7; border-radius:12px; padding:11px 13px; background:#fffefa; box-shadow:0 13px 38px rgba(39,70,49,.15); color:#52745d; font-size:11px; }.hr-toast > span { display:grid; width:22px; height:22px; flex:none; place-items:center; border-radius:7px; background:#eaf5e9; color:#46835d; }.hr-toast.is-error { border-color:#edd2ca; color:#9b5548; }.hr-toast.is-error > span { background:#faece8; color:#b56051; }
 .hr-footer { display:flex; justify-content:space-between; gap:12px; margin-top:17px; border-top:1px solid #e5e9df; padding-top:12px; color:#a0aaa0; font-size:8px; }.hr-footer i { margin:0 3px; color:#c6cec2; font-style:normal; }
 .hr-loading { display:grid; grid-template-columns:245px minmax(0,1fr); gap:25px; min-height:100vh; padding:25px; background:#f5f6f0; }.hr-loading-sidebar { height:calc(100vh - 50px); border-radius:17px; background:#ecefe5!important; }.hr-loading-main { display:grid; align-content:start; gap:18px; }.hr-loading-header { height:55px; border-radius:12px; background:#e9eee5!important; }.hr-loading-hero { height:165px; border-radius:19px; background:#dce9df!important; }.hr-loading-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }.hr-loading-grid .ui-skeleton { height:250px; border-radius:15px; background:#fffefa!important; }
+.hr-dashboard-page { padding-top:19px; padding-bottom:20px; }
+.hr-overview-grid,.hr-main-grid { gap:12px; margin-top:12px; }
+.hr-main-column,.hr-aside-column { gap:12px; }
+.hr-overview-band { min-height:150px; gap:16px; border-color:#dce5dd; border-radius:10px; padding:19px 21px; background:#edf2ed; box-shadow:none; color:#294638; }
+.hr-eyebrow-light,.hr-overview-copy p,.hr-overview-date,.hr-overview-stat-top,.hr-overview-stat small { color:#718276; }
+.hr-overview-copy h1 { color:#294638; letter-spacing:-.025em; }
+.hr-overview-date span { color:#9aa79d; }
+.hr-overview-stat { border-color:#d9e2d9; padding-right:12px; padding-left:12px; }
+.hr-overview-stat:first-child { padding-left:0; }
+.hr-overview-stat-top { font-size:10px; }
+.hr-overview-stat strong { margin-top:8px; color:#294638; font-size:26px; }
+.hr-overview-stat small { margin-top:5px; font-size:10px; }
+.hr-summary-skeleton > div { border-color:#d9e2d9; }
+.hr-skeleton-stat-label,.hr-skeleton-stat-value { background:#dfe8df!important; }
+.hr-card.ui-card { border-color:#e1e7e1; border-radius:10px; box-shadow:none; background:#fff; }
+.hr-section-header.ui-card-header { padding:15px 16px 9px; }
+.hr-section-header .ui-card-title { color:#30473a; font-size:14px; letter-spacing:-.02em; }
+.hr-section-header .ui-card-description { color:#78877d; font-size:11px; }
+.hr-performance-card { overflow:visible; }
+.hr-wave-chart-wrap { border-color:#e7ece7; border-radius:8px; background:#fff; }
+.hr-score-block { border-radius:8px; background:#f1f5f1; }
+.hr-review-progress-track span,.hr-task-progress span { background:#438d72; }
+.hr-report-card { border-radius:10px!important; background:#f1f4ef!important; }.hr-count-badge { border-color:#dfe5df!important; background:#f3f5f2!important; color:#627267!important; }
+.hr-report-card h3 { letter-spacing:-.02em; }
 .hr-sidebar-backdrop { display:none; }
 .manager-sidebar { position:sticky; top:0; display:flex; height:100vh; flex-direction:column; border-right:1px solid #e3e8dc; padding:25px 16px 16px; background:#f2f3e9; }
 .manager-brand { display:flex; align-items:center; gap:10px; padding:0 10px; color:#264438; text-decoration:none; }.manager-brand strong { font-size:17px; letter-spacing:-.055em; }.manager-brand-mark { display:grid; width:31px; height:31px; place-items:center; border-radius:11px; background:#1d725e; color:#e8f1c9; font-size:22px; font-weight:800; font-style:italic; line-height:1; letter-spacing:-.09em; }.manager-brand-mark span { color:#b7d972; }

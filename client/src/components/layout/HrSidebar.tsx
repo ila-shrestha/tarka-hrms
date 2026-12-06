@@ -10,26 +10,26 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 const groups = [
   { name: "People", items: [
-    { label: "Dashboard", code: "F14", icon: LayoutDashboard, href: "#overview" },
-    { label: "Employee directory", code: "F16", icon: UsersRound, href: "#directory", action: "Add employee" },
-    { label: "Departments & teams", code: "F17", icon: Network, href: "#departments" },
+    { label: "Dashboard", icon: LayoutDashboard, href: "#overview" },
+    { label: "Employee directory", icon: UsersRound, href: "#directory", action: "Add employee" },
+    { label: "Departments & teams", icon: Network, href: "#departments" },
   ] },
   { name: "Time & delivery", items: [
-    { label: "Attendance", code: "F01 · F04", icon: Clock3, href: "#attendance" },
-    { label: "Daily work records", code: "F02", icon: NotebookTabs, disabled: true },
-    { label: "Task accountability", code: "F03 · F12", icon: CheckSquare2, disabled: true },
-    { label: "Weekly plans & reports", code: "F05 · F06", icon: ClipboardList, href: "#workforce-hours" },
-    { label: "Leave management", code: "F07 · F08", icon: CalendarDays, href: "#leave-approvals" },
+    { label: "Attendance", icon: Clock3, href: "#attendance" },
+    { label: "Daily work records", icon: NotebookTabs, disabled: true },
+    { label: "Task accountability", icon: CheckSquare2, disabled: true },
+    { label: "Weekly plans & reports", icon: ClipboardList, href: "#workforce-hours" },
+    { label: "Leave management", icon: CalendarDays, href: "#leave-approvals" },
   ] },
   { name: "People development", items: [
-    { label: "Performance overview", code: "F09 · F10 · F11", icon: ChartNoAxesCombined, href: "#performance" },
-    { label: "Work evidence", code: "F13", icon: Activity, disabled: true },
-    { label: "Notifications", code: "F15", icon: Bell, disabled: true },
-    { label: "Employee support", code: "F18", icon: Headphones, disabled: true },
-    { label: "Revision monitoring", code: "F19", icon: ShieldAlert, href: "#performance" },
-    { label: "Check-in monitoring", code: "F20", icon: ClipboardCheck, href: "#attendance" },
-    { label: "Working calendar", code: "F21", icon: CalendarDays, href: "#calendar" },
-    { label: "Reports & analytics", code: "", icon: FileBarChart2, href: "#workforce-hours" },
+    { label: "Performance overview", icon: ChartNoAxesCombined, href: "#performance" },
+    { label: "Work evidence", icon: Activity, disabled: true },
+    { label: "Notifications", icon: Bell, disabled: true },
+    { label: "Employee support", icon: Headphones, disabled: true },
+    { label: "Revision monitoring", icon: ShieldAlert, href: "#performance" },
+    { label: "Check-in monitoring", icon: ClipboardCheck, href: "#attendance" },
+    { label: "Working calendar", icon: CalendarDays, href: "#calendar" },
+    { label: "Reports & analytics", icon: FileBarChart2, href: "#workforce-hours" },
   ] },
 ];
 
@@ -48,12 +48,11 @@ export default function HrSidebar({ onAddEmployee, previewMode = false }: { onAd
           {groups.map((group) => (
             <section key={group.name} className="hr-nav-group" aria-label={group.name}>
               <h2>{group.name}</h2>
-              {group.items.map(({ label, code, icon: Icon, href, disabled, action }) => {
+              {group.items.map(({ label, icon: Icon, href, disabled, action }) => {
                 const content = (
                   <>
                     <Icon size={16} strokeWidth={1.8} />
                     <span className="hr-nav-label">{label}</span>
-                    {code && <span className="hr-nav-code">{code}</span>}
                   </>
                 );
                 if (disabled) return (
@@ -62,8 +61,8 @@ export default function HrSidebar({ onAddEmployee, previewMode = false }: { onAd
                     <TooltipContent side="right">This area is not connected to an HR workflow yet.</TooltipContent>
                   </Tooltip>
                 );
-                if (action) return <div key={label} className="hr-nav-action-row"><a href={`${dashboardHref}${href}`} className="hr-nav-link" aria-label={`${label}, ${code}`}>{content}</a><button type="button" className="hr-nav-add" aria-label="Add employee" title={previewMode ? "Unavailable in preview" : "Add employee"} disabled={previewMode} onClick={onAddEmployee}><UserRoundPlus size={14} /></button></div>;
-                return <a key={label} href={`${dashboardHref}${href}`} className={`hr-nav-link${label === "Dashboard" ? " is-active" : ""}`} aria-label={`${label}${code ? `, ${code}` : ""}`}>{content}</a>;
+                if (action) return <div key={label} className="hr-nav-action-row"><a href={`${dashboardHref}${href}`} className="hr-nav-link" aria-label={label}>{content}</a><button type="button" className="hr-nav-add" aria-label="Add employee" title={previewMode ? "Unavailable in preview" : "Add employee"} disabled={previewMode} onClick={onAddEmployee}><UserRoundPlus size={14} /></button></div>;
+                return <a key={label} href={`${dashboardHref}${href}`} className={`hr-nav-link${label === "Dashboard" ? " is-active" : ""}`} aria-label={label}>{content}</a>;
               })}
             </section>
           ))}

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { DepartmentRating, PerformanceReview } from "./types";
@@ -35,8 +35,8 @@ export default function HrPerformanceWave({ ratings, reviews, previewMode = fals
   return (
     <Card id="performance" className="hr-card hr-performance-card">
       <CardHeader className="hr-section-header">
-        <div><span className="hr-eyebrow">F09 · F10 · F11 / GROWTH SIGNAL</span><CardTitle>Performance, in motion</CardTitle><CardDescription>Organization ratings across review cycles, grouped by department.</CardDescription></div>
-        <Badge variant="active" className="hr-live-badge"><span />{previewMode ? "Sample signal" : "Live report"}</Badge>
+        <div><CardTitle>Performance overview</CardTitle><CardDescription>Organization ratings across review cycles, grouped by department.</CardDescription></div>
+        <Badge variant="active" className="hr-live-badge"><span />{previewMode ? "Restricted preview" : "Live report"}</Badge>
       </CardHeader>
       <CardContent className="hr-performance-content">
         <div className="hr-wave-chart-wrap">
@@ -51,12 +51,12 @@ export default function HrPerformanceWave({ ratings, reviews, previewMode = fals
               <Tooltip contentStyle={{ border: "1px solid #dfe9e3", borderRadius: 14, boxShadow: "0 14px 36px rgba(30,65,49,.12)", fontSize: 12 }} formatter={(value, name) => [value == null ? "No reviews" : `${Number(value).toFixed(1)} / 5`, name]} />
               {departments.map((department, index) => <Area key={department} type="natural" dataKey={department} stroke={palette[index % palette.length]} strokeWidth={2.4} fill={`url(#performance-wave-${index})`} connectNulls activeDot={{ r: 4, strokeWidth: 2, stroke: "#fff" }} isAnimationActive animationDuration={850} />)}
             </AreaChart>
-          </ResponsiveContainer> : <div className="hr-chart-empty"><span><Sparkles size={17} /></span><strong>Performance data will draw the next wave</strong><p>Ratings appear here after reviews are submitted in a review cycle.</p></div>}
+          </ResponsiveContainer> : <div className="hr-chart-empty"><strong>{previewMode ? "Performance data unavailable" : "No performance data yet"}</strong><p>{previewMode ? "Sign in with an HR account to view organization ratings." : "Ratings appear here after reviews are submitted in a review cycle."}</p></div>}
         </div>
         <div className="hr-performance-aside">
           <div className="hr-score-block"><span>Weighted overall</span><strong>{overall === null ? "—" : overall.toFixed(1)}<small>{overall === null ? "" : " / 5"}</small></strong><span className="hr-score-note"><ArrowUpRight size={13} /> Based on recorded ratings</span></div>
-          <div className="hr-department-legend"><span className="hr-eyebrow">DEPARTMENT SIGNAL</span>{departments.length ? departments.map((department, index) => <div className="hr-legend-row" key={department}><i style={{ backgroundColor: palette[index % palette.length] }} /><span>{department}</span><b>{ratings.filter((row) => (row.department || "Unassigned") === department).reduce((sum, row) => sum + row.reviewCount, 0)} reviews</b></div>) : <p className="hr-muted-copy">No department ratings recorded yet.</p>}</div>
-          <div className="hr-review-progress"><div className="hr-review-progress-heading"><span>Review acknowledgement</span><strong>{reviews.length ? `${progress}%` : "—"}</strong></div><div className="hr-review-progress-track"><span style={{ width: `${progress}%` }} /></div><div className="hr-review-counts"><span>{completed} acknowledged</span><span>{submitted} submitted</span><span>{draft} draft</span></div></div>
+          <div className="hr-department-legend"><span className="hr-eyebrow">DEPARTMENT SIGNAL</span>{departments.length ? departments.map((department, index) => <div className="hr-legend-row" key={department}><i style={{ backgroundColor: palette[index % palette.length] }} /><span>{department}</span><b>{ratings.filter((row) => (row.department || "Unassigned") === department).reduce((sum, row) => sum + row.reviewCount, 0)} reviews</b></div>) : <p className="hr-muted-copy">{previewMode ? "Performance data is restricted to HR accounts." : "No department ratings recorded yet."}</p>}</div>
+          <div className="hr-review-progress"><div className="hr-review-progress-heading"><span>Review acknowledgement</span><strong>{reviews.length ? `${progress}%` : "—"}</strong></div>{!previewMode && <div className="hr-review-progress-track"><span style={{ width: `${progress}%` }} /></div>}<div className="hr-review-counts"><span>{previewMode ? "— acknowledged" : `${completed} acknowledged`}</span><span>{previewMode ? "— submitted" : `${submitted} submitted`}</span><span>{previewMode ? "— draft" : `${draft} draft`}</span></div></div>
         </div>
       </CardContent>
     </Card>

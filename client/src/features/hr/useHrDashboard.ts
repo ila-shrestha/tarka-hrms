@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import type { HrDashboardData } from "./types";
-import { createHrPreviewData } from "./previewData";
 
 const monthStart = () => {
   const now = new Date();
@@ -17,7 +16,7 @@ const emptyData: HrDashboardData = {
 };
 
 export function useHrDashboard(previewMode = false) {
-  const [data, setData] = useState<HrDashboardData>(() => previewMode ? createHrPreviewData() : emptyData);
+  const [data, setData] = useState<HrDashboardData>(emptyData);
   const [loading, setLoading] = useState(!previewMode);
   const [errors, setErrors] = useState<string[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
