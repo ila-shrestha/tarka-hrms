@@ -43,6 +43,65 @@ export function getLeaveBalances(orgId, employeeId, year, db = pool) {
     db
   );
 }
+// Ensure every employee has a balance row for every leave type in the organization.
+export async function ensureOrganizationLeaveBalances(orgId, year, db = pool) {
+  await db.query(
+    `INSERT INTO leave_balances
+       (organization_id, employee_id, leave_type_id, year, allocated_days)
+     SELECT e.organization_id, e.id, lt.id, $2, lt.days_per_year
+     FROM employees e
+     JOIN leave_types lt ON lt.organization_id = e.organization_id
+     WHERE e.organization_id = $1
+     ON CONFLICT (employee_id, leave_type_id, year) DO NOTHING`,
+    [orgId, year]
+  );
+
+  return listOrganizationLeaveBalances(orgId, year, db);
+}
+
+// List all employees' leave balances for one organization and year.
+export function listOrganizationLeaveBalances(orgId, year, db = pool) {
+  return many(
+    `SELECT b.id, b.employee_id, e.full_name AS employee_name,
+            e.employee_code, e.department, e.status AS employee_status,
+            b.leave_type_id, lt.name AS leave_type, b.year,
+            b.allocated_days, b.used_days, b.remaining_days
+     FROM leave_balances b
+     JOIN employees e
+       ON e.id = b.employee_id
+      AND e.organization_id = b.organization_id
+     JOIN leave_types lt
+       ON lt.id = b.leave_type_id
+      AND lt.organization_id = b.organization_id
+     WHERE b.organization_id = $1
+       AND b.year = $2
+     ORDER BY e.full_name, lt.name`,
+    [orgId, year],
+    db
+  );
+}
+
+// HR Admin views all leave requests in their organization.
+export function listOrganizationLeaveRequests(orgId, { status, employeeId } = {}, db = pool) {
+  return many(
+    `SELECT r.*, lt.name AS leave_type,
+            e.full_name AS employee_name, e.employee_code,
+            e.department, e.status AS employee_status
+     FROM leave_requests r
+     JOIN employees e
+       ON e.id = r.employee_id
+      AND e.organization_id = r.organization_id
+     JOIN leave_types lt
+       ON lt.id = r.leave_type_id
+      AND lt.organization_id = r.organization_id
+     WHERE r.organization_id = $1
+       AND ($2::text IS NULL OR r.status = $2)
+       AND ($3::int IS NULL OR r.employee_id = $3)
+     ORDER BY r.start_date DESC, r.created_at DESC`,
+    [orgId, status ?? null, employeeId ?? null],
+    db
+  );
+}
 
 export function getLeaveBalanceForUpdate(orgId, employeeId, leaveTypeId, year, db = pool) {
   return one(

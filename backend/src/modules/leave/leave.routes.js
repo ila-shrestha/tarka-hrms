@@ -9,6 +9,8 @@ import {
   cancelMyLeaveRequest,
   getPendingLeaveRequests,
   reviewLeaveRequest,
+  getOrganizationLeaveRequests,
+  getOrganizationLeaveBalances,
 } from './leave.controller.js';
 
 import {
@@ -45,5 +47,10 @@ router.patch(
 router.get('/requests/pending', authorizeRoles('manager', 'hr_admin'), getPendingLeaveRequests);
 
 router.patch('/requests/:id/review', authorizeRoles('manager', 'hr_admin'), reviewLeaveRequest);
+
+// HR Admin organization-wide leave overview.
+router.get('/requests', authorizeRoles('hr_admin'), getOrganizationLeaveRequests);
+
+router.get('/balances', authorizeRoles('hr_admin'), getOrganizationLeaveBalances);
 
 export default router;
