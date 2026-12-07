@@ -8,6 +8,7 @@ import {
   getMyTeam,
   updateEmployee,
   deactivateEmployee,
+  resetEmployeePassword,
 } from './employees.controller.js';
 
 import {
@@ -37,5 +38,7 @@ router.get('/', authorizeRoles('hr_admin'), getEmployees);
 router.get('/:id', authorizeRoles('hr_admin'), getEmployee);
 router.patch('/:id', authorizeRoles('hr_admin'), updateEmployee);
 router.delete('/:id', authorizeRoles('hr_admin'), deactivateEmployee);
+// HR Admin: reset an employee's password.
+router.post('/:id/reset-password', authorizeRoles('hr_admin'), resetEmployeePassword);
 
 export default router;
