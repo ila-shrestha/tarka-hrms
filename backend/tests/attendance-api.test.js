@@ -77,19 +77,9 @@ before(async () => {
     managerId: admin.id,
   });
 
-  await changePassword(
-    admin.userId,
-    organizationId,
-    temporaryPassword,
-    permanentPassword
-  );
+  await changePassword(admin.userId, organizationId, temporaryPassword, permanentPassword);
 
-  await changePassword(
-    employee.userId,
-    organizationId,
-    temporaryPassword,
-    permanentPassword
-  );
+  await changePassword(employee.userId, organizationId, temporaryPassword, permanentPassword);
 
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -111,45 +101,23 @@ after(async () => {
   }
 
   if (organizationId) {
-    await pool.query(
-      'DELETE FROM session_breaks WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM session_breaks WHERE organization_id = $1', [organizationId]);
 
-    await pool.query(
-      'DELETE FROM work_sessions WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM work_sessions WHERE organization_id = $1', [organizationId]);
 
-    await pool.query(
-      'DELETE FROM leave_balances WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM leave_balances WHERE organization_id = $1', [organizationId]);
 
-    await pool.query(
-      'UPDATE employees SET manager_id = NULL WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('UPDATE employees SET manager_id = NULL WHERE organization_id = $1', [
+      organizationId,
+    ]);
 
-    await pool.query(
-      'DELETE FROM employees WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM employees WHERE organization_id = $1', [organizationId]);
 
-    await pool.query(
-      'DELETE FROM users WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM users WHERE organization_id = $1', [organizationId]);
 
-    await pool.query(
-      'DELETE FROM leave_types WHERE organization_id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM leave_types WHERE organization_id = $1', [organizationId]);
 
-    await pool.query(
-      'DELETE FROM organizations WHERE id = $1',
-      [organizationId]
-    );
+    await pool.query('DELETE FROM organizations WHERE id = $1', [organizationId]);
   }
 
   await pool.end();
@@ -188,10 +156,7 @@ test('Employee can complete the full attendance lifecycle', async () => {
   });
 
   assert.equal(duplicateStart.response.status, 409);
-  assert.equal(
-    duplicateStart.data.message,
-    'You already have an open work session'
-  );
+  assert.equal(duplicateStart.data.message, 'You already have an open work session');
 
   // Start a break.
   const breakStarted = await api('/api/attendance/break/start', {
@@ -209,10 +174,7 @@ test('Employee can complete the full attendance lifecycle', async () => {
   });
 
   assert.equal(duplicateBreak.response.status, 409);
-  assert.equal(
-    duplicateBreak.data.message,
-    'A break is already in progress'
-  );
+  assert.equal(duplicateBreak.data.message, 'A break is already in progress');
 
   // Current state should be on_break.
   const breakState = await api('/api/attendance/state', {
@@ -269,9 +231,7 @@ test('Employee can complete the full attendance lifecycle', async () => {
 
   assert.equal(history.response.status, 200);
   assert.ok(history.data.count >= 1);
-  assert.ok(history.data.history.some(
-    (session) => session.id === started.data.session.id
-  ));
+  assert.ok(history.data.history.some((session) => session.id === started.data.session.id));
 });
 
 test('Attendance history rejects invalid filters', async () => {
@@ -287,18 +247,18 @@ test('Attendance history rejects invalid filters', async () => {
 
   assert.equal(invalidDate.response.status, 400);
 
-  const invalidRange = await api(
-    '/api/attendance/history?from=2026-12-10&to=2026-12-01',
-    { token: employeeToken }
-  );
+  const invalidRange = await api('/api/attendance/history?from=2026-12-10&to=2026-12-01', {
+    token: employeeToken,
+  });
 
   assert.equal(invalidRange.response.status, 400);
 });
 
-test('HR Admin cannot access employee attendance endpoints', async () => {
-  const { response } = await api('/api/attendance/state', {
+test('HR Admin can access their own attendance endpoints', async () => {
+  const { response, data } = await api('/api/attendance/state', {
     token: adminToken,
   });
 
-  assert.equal(response.status, 403);
+  assert.equal(response.status, 200);
+  assert.equal(data.attendance.state, 'idle');
 });
