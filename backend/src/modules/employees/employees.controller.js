@@ -240,3 +240,26 @@ export const getMyTeam = async (req, res) => {
     return sendError(res, error);
   }
 };
+
+// HR Admin: reset an employee's password.
+export const resetEmployeePassword = async (req, res) => {
+  const employeeId = Number(req.params.id);
+
+  if (!Number.isInteger(employeeId) || employeeId < 1) {
+    return res.status(400).json({
+      message: 'Invalid employee ID',
+    });
+  }
+
+  try {
+    const result = await employeeService.resetEmployeePassword(req.user.organizationId, employeeId);
+
+    return res.status(200).json({
+      message: 'Employee password reset successfully',
+      temporaryPassword: result.temporaryPassword,
+      mustChangePassword: true,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};

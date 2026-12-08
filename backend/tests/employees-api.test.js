@@ -686,3 +686,87 @@ test('Employee list rejects invalid filters', async () => {
     assert.equal(response.status, 400, `Expected 400 for ${query}`);
   }
 });
+
+test('Manager cannot reset an employee password', async () => {
+  const { response } = await api(`/api/employees/${workerA.id}/reset-password`, {
+    method: 'POST',
+    token: managerToken,
+  });
+
+  assert.equal(response.status, 403);
+});
+
+test('HR Admin cannot reset an employee from another organization', async () => {
+  const { response, data } = await api(`/api/employees/${workerA.id}/reset-password`, {
+    method: 'POST',
+    token: adminBToken,
+  });
+
+  assert.equal(response.status, 404);
+  assert.equal(data.message, 'Employee account not found');
+});
+
+test('HR Admin can reset an employee password and force a password change', async () => {
+  const reset = await api(`/api/employees/${workerA.id}/reset-password`, {
+    method: 'POST',
+    token: adminToken,
+  });
+
+  assert.equal(reset.response.status, 200);
+  assert.equal(reset.data.mustChangePassword, true);
+  assert.equal(typeof reset.data.temporaryPassword, 'string');
+  assert.ok(reset.data.temporaryPassword.length >= 8);
+
+  // Employee can log in with the generated temporary password.
+  const loginResult = await api('/api/auth/login', {
+    method: 'POST',
+    body: {
+      email: `worker.a.${stamp}@test.test`,
+      password: reset.data.temporaryPassword,
+    },
+  });
+
+  assert.equal(loginResult.response.status, 200);
+  assert.equal(loginResult.data.user.mustChangePassword, true);
+
+  // Employee cannot access protected employee routes yet.
+  const blocked = await api('/api/employees/me', {
+    token: loginResult.data.token,
+  });
+
+  assert.equal(blocked.response.status, 403);
+
+  // Employee changes the temporary password.
+  const passwordChange = await api('/api/auth/change-password', {
+    method: 'POST',
+    token: loginResult.data.token,
+    body: {
+      currentPassword: reset.data.temporaryPassword,
+      newPassword: 'Reset@789',
+    },
+  });
+
+  assert.equal(passwordChange.response.status, 200);
+
+  // Employee can now log in with the new permanent password.
+  const newLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: {
+      email: `worker.a.${stamp}@test.test`,
+      password: 'Reset@789',
+    },
+  });
+
+  assert.equal(newLogin.response.status, 200);
+  assert.equal(newLogin.data.user.mustChangePassword, false);
+});
+
+test('HR Admin cannot reset a manager account', async () => {
+  const { response, data } = await api(`/api/employees/${managerA.id}/reset-password`, {
+    method: 'POST',
+    token: adminToken,
+  });
+
+  assert.equal(response.status, 404);
+  assert.equal(data.message, 'Employee account not found');
+});
