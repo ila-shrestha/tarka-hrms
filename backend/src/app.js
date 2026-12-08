@@ -9,6 +9,7 @@ import taskRoutes from './modules/tasks/tasks.routes.js';
 import performanceRoutes from './modules/performance/performance.routes.js';
 import reportsRoutes from './modules/reports/reports.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
+import managerRoutes from './modules/manager/manager.routes.js';
 
 const app = express();
 
@@ -50,6 +51,9 @@ app.use('/api/reports', reportsRoutes);
 
 //Notifications
 app.use('/api/notifications', notificationRoutes);
+
+// Manager team views (dashboard, team attendance, leave, tasks)
+app.use('/api/manager', managerRoutes);
 
 // Home route
 app.get('/', (req, res) => {
