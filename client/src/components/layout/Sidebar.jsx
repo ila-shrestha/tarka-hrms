@@ -10,6 +10,7 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
+import WorkspaceSwitcher from "./WorkspaceSwitcher";
 
 function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () => {} }) {
   return (
@@ -23,6 +24,8 @@ function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () =
         <span className="brand-mark"><Sparkles size={19} /></span>
         <h2>Synergy</h2>
       </div>
+
+      <WorkspaceSwitcher />
 
       <p className="sidebar-label">WORKSPACE</p>
 

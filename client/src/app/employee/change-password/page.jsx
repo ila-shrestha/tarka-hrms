@@ -50,7 +50,12 @@ export default function ChangePasswordPage() {
 
         sessionStorage.setItem('user', JSON.stringify({ ...user, mustChangePassword: false }));
 
-        router.push('/employee/dashboard');
+        const workspaceByRole = {
+          employee: '/employee/dashboard',
+          hr_admin: '/hr/dashboard',
+          manager: '/manager/dashboard',
+        };
+        router.push(workspaceByRole[user.role] || '/');
       }
     } catch (err) {
       setError(err.message || 'Unable to change password.');

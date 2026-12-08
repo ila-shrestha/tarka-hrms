@@ -31,17 +31,24 @@ function Login() {
         }),
       });
 
+      const workspaceByRole = {
+        employee: '/employee/dashboard',
+        hr_admin: '/hr/dashboard',
+        manager: '/manager/dashboard',
+      };
+      const destination = workspaceByRole[data.user.role];
+
+      if (!destination) {
+        throw new Error('This account does not have an assigned workspace.');
+      }
+
       sessionStorage.setItem('token', data.token);
       sessionStorage.setItem('user', JSON.stringify(data.user));
-
-      if (data.user.role !== 'employee') {
-        throw new Error('This demo login is for employees only.');
-      }
 
       if (data.user.mustChangePassword) {
         router.push('/employee/change-password');
       } else {
-        router.push('/employee/dashboard');
+        router.push(destination);
       }
     } catch (err) {
       sessionStorage.removeItem('token');

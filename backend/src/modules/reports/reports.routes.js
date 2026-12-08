@@ -7,6 +7,7 @@ import { authorizeRoles } from '../../middlewares/authorize-roles.js';
 
 import {
   getHeadcountReport,
+  getAttendanceSummary,
   getMonthlyHoursReport,
   getLeaveUsageReport,
   getTaskCompletionReport,
@@ -19,6 +20,7 @@ const router = Router();
 router.use(authenticateToken, requirePasswordChangeComplete);
 // HR Admin only
 router.get('/headcount', authorizeRoles('hr_admin'), getHeadcountReport);
+router.get('/attendance', authorizeRoles('hr_admin'), getAttendanceSummary);
 
 router.get('/ratings', authorizeRoles('hr_admin'), getRatingReport);
 

@@ -15,6 +15,28 @@ export function headcountByDepartment(orgId, db = pool) {
   );
 }
 
+export function attendanceSummary(orgId, date, timezoneOffsetMinutes = 0, db = pool) {
+  return one(
+    `SELECT
+       COUNT(DISTINCT e.id) FILTER (WHERE e.status = 'active') AS total_active,
+       COUNT(DISTINCT e.id) FILTER (WHERE e.status = 'active' AND s.id IS NOT NULL) AS present,
+       COUNT(DISTINCT e.id) FILTER (WHERE e.status = 'active' AND s.ended_at IS NULL) AS working,
+       COUNT(DISTINCT e.id) FILTER (WHERE e.status = 'active' AND b.id IS NOT NULL) AS on_break
+     FROM employees e
+     LEFT JOIN work_sessions s
+       ON s.organization_id = e.organization_id
+      AND s.employee_id = e.id
+      AND ((s.started_at AT TIME ZONE 'UTC') - ($3::int * INTERVAL '1 minute'))::date = $2::date
+     LEFT JOIN session_breaks b
+       ON b.organization_id = s.organization_id
+      AND b.work_session_id = s.id
+      AND b.ended_at IS NULL
+     WHERE e.organization_id = $1`,
+    [orgId, date, timezoneOffsetMinutes],
+    db
+  );
+}
+
 export function monthlyHours(orgId, { month, employeeIds = null } = {}, db = pool) {
   return many(
     `SELECT employee_id, full_name, month, sessions, worked_hours, break_hours
