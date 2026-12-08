@@ -8,8 +8,8 @@ const sendError = (res, error) => {
   });
 };
 
-// HR Admin: create an employee account and profile.
-export const createEmployee = async (req, res) => {
+// Shared handler: the role is fixed by the route, never taken from the request body.
+const createAccount = (roleName, label) => async (req, res) => {
   const data = req.body ?? {};
 
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -48,14 +48,18 @@ export const createEmployee = async (req, res) => {
   }
 
   try {
-    const employee = await employeeService.createEmployee(req.user.organizationId, {
-      ...data,
-      email: normalizedEmail,
-      employeeCode: employeeCode.trim(),
-      fullName: fullName.trim(),
-    });
+    const employee = await employeeService.createEmployee(
+      req.user.organizationId,
+      {
+        ...data,
+        email: normalizedEmail,
+        employeeCode: employeeCode.trim(),
+        fullName: fullName.trim(),
+      },
+      roleName
+    );
     return res.status(201).json({
-      message: 'Employee created successfully',
+      message: `${label} created successfully`,
       employee,
       mustChangePassword: true,
     });
@@ -63,6 +67,12 @@ export const createEmployee = async (req, res) => {
     return sendError(res, error);
   }
 };
+
+// HR Admin: create an employee account and profile.
+export const createEmployee = createAccount('employee', 'Employee');
+
+// HR Admin: create a manager account and profile.
+export const createManager = createAccount('manager', 'Manager');
 
 const VALID_EMPLOYEE_STATUSES = ['active', 'on_leave', 'inactive'];
 
@@ -236,6 +246,29 @@ export const getMyTeam = async (req, res) => {
     const employees = await employeeService.getMyTeam(req.user.organizationId, req.user.userId);
 
     return res.status(200).json({ employees });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+// HR Admin: reset an employee's password.
+export const resetEmployeePassword = async (req, res) => {
+  const employeeId = Number(req.params.id);
+
+  if (!Number.isInteger(employeeId) || employeeId < 1) {
+    return res.status(400).json({
+      message: 'Invalid employee ID',
+    });
+  }
+
+  try {
+    const result = await employeeService.resetEmployeePassword(req.user.organizationId, employeeId);
+
+    return res.status(200).json({
+      message: 'Employee password reset successfully',
+      temporaryPassword: result.temporaryPassword,
+      mustChangePassword: true,
+    });
   } catch (error) {
     return sendError(res, error);
   }
