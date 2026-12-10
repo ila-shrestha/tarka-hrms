@@ -23,13 +23,11 @@ export default function WorkspaceSwitcher() {
   const router = useRouter();
   const [user, setUser] = useState<StoredUser | null>(null);
   const [open, setOpen] = useState(false);
-  const [previewMode, setPreviewMode] = useState(false);
 
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem("user");
       setUser(raw ? JSON.parse(raw) as StoredUser : null);
-      setPreviewMode(new URLSearchParams(window.location.search).get("preview") === "1");
     } catch {
       setUser(null);
     }
@@ -44,7 +42,7 @@ export default function WorkspaceSwitcher() {
     return user?.role && isRole(user.role) ? [user.role] : [];
   }, [user]);
   const active = workspaceInfo[activeRole];
-  const activeLabel = activeRole === "hr_admin" && previewMode && user?.role !== "hr_admin" ? "HR preview" : active.label;
+  const activeLabel = active.label;
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="workspace-switcher-wrap">
@@ -66,9 +64,9 @@ export default function WorkspaceSwitcher() {
             const Icon = item.Icon;
             const selected = role === activeRole;
             const assigned = assignedRoles.includes(role);
-            const canPreview = role === "hr_admin" && user?.role === "employee";
-            const canSelect = assigned || canPreview;
-            const label = canPreview ? "HR preview" : item.label;
+            // Employees can open the HR workspace in read-only preview mode.
+            const canSelect = assigned || (user?.role === "employee" && role === "hr_admin");
+            const label = item.label;
             return (
               <button
                 key={role}
@@ -81,8 +79,7 @@ export default function WorkspaceSwitcher() {
                 className={cn("workspace-switcher-option", item.className, selected && "is-current", !canSelect && "is-unassigned")}
                 onClick={() => {
                   setOpen(false);
-                  if (!selected && assigned) router.push(item.path);
-                  else if (!selected && canPreview) router.push(`${item.path}?preview=1`);
+                  if (!selected && canSelect) router.push(item.path);
                 }}
               >
                 <Icon size={14} aria-hidden="true" />

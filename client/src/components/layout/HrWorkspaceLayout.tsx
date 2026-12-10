@@ -8,13 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api";
 
 type HrUser = { email?: string; role?: string; mustChangePassword?: boolean };
-type Profile = { name: string; designation: string; id?: string; email?: string; department?: string };
+export type HrEmployeeProfile = { name: string; designation: string; id?: string; email?: string; department?: string; phone?: string; manager?: string; joiningDate?: string; status?: string };
 
-export default function HrWorkspaceLayout({ children, onAddEmployee }: { children: (previewMode: boolean) => React.ReactNode; onAddEmployee: () => void }) {
+export default function HrWorkspaceLayout({ children, onAddEmployee }: { children: (profile: HrEmployeeProfile, previewMode: boolean) => React.ReactNode; onAddEmployee: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<HrUser | null>(null);
-  const [profile, setProfile] = useState<Profile>({ name: "HR team", designation: "People operations" });
+  const [profile, setProfile] = useState<HrEmployeeProfile>({ name: "", designation: "" });
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [error, setError] = useState("");
@@ -29,24 +29,26 @@ export default function HrWorkspaceLayout({ children, onAddEmployee }: { childre
       let sessionUser: HrUser;
       try { sessionUser = JSON.parse(storedUser); }
       catch { sessionStorage.removeItem("token"); sessionStorage.removeItem("user"); router.replace("/"); return; }
-      const previewRequested = new URLSearchParams(window.location.search).get("preview") === "1";
-      const canPreview = sessionUser.role === "employee" && previewRequested;
-      if (sessionUser.role !== "hr_admin" && !canPreview) {
+      if (sessionUser.role !== "hr_admin" && sessionUser.role !== "employee") {
         const destination = sessionUser.role === "manager" ? "/manager/dashboard" : "/employee/dashboard";
         router.replace(destination);
         return;
       }
+      setPreviewMode(sessionUser.role !== "hr_admin");
       if (sessionUser.mustChangePassword) { router.replace("/employee/change-password"); return; }
-      setPreviewMode(canPreview);
       setUser(sessionUser);
       try {
         const result = await apiRequest("/employees/me");
         if (!cancelled && result.employee) setProfile({
           name: result.employee.fullName || sessionUser.email || "HR team",
-          designation: result.employee.jobTitle || "HR Admin",
+          designation: result.employee.jobTitle || "",
           id: result.employee.employeeCode,
           email: result.employee.email || sessionUser.email,
-          department: result.employee.department || "People operations",
+          department: result.employee.department || "",
+          phone: result.employee.phone || "",
+          manager: result.employee.managerName || "",
+          joiningDate: result.employee.joinDate || "",
+          status: result.employee.status || "",
         });
       } catch (reason) {
         if (!cancelled) setError(reason instanceof Error ? reason.message : "Profile details could not be loaded.");
@@ -60,7 +62,13 @@ export default function HrWorkspaceLayout({ children, onAddEmployee }: { childre
 
   return (
     <div className={`hr-shell${sidebarOpen ? " hr-shell-sidebar-open" : ""}`}>
-      <HrSidebar onAddEmployee={onAddEmployee} previewMode={previewMode} />
+      <HrSidebar
+        onAddEmployee={previewMode ? undefined : onAddEmployee}
+        readOnly={previewMode}
+        onNavigate={() => {
+          if (window.matchMedia("(max-width: 850px)").matches) setSidebarOpen(false);
+        }}
+      />
       {sidebarOpen && <button type="button" className="hr-sidebar-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
       <main className="hr-main">
         <Topbar
@@ -71,8 +79,8 @@ export default function HrWorkspaceLayout({ children, onAddEmployee }: { childre
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
         />
-        {error && <div className="hr-profile-notice" role="status">Profile details are unavailable: {error}. HR reporting remains available.</div>}
-        {user && children(previewMode)}
+        {error && <div className="hr-profile-notice" role="alert">Profile details are unavailable: {error}</div>}
+        {user && children(profile, previewMode)}
       </main>
     </div>
   );

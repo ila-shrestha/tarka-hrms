@@ -45,7 +45,7 @@ function DashboardSkeleton() {
   );
 }
 
-function EmployeeDashboard({ employee }) {
+function EmployeeDashboard({ employee, workspaceLabel = "Employee workspace" }) {
   const work = useWorkSessions();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -97,7 +97,7 @@ function EmployeeDashboard({ employee }) {
 
         <div className="workspace-chip">
           <span />
-          Employee workspace
+          {workspaceLabel}
         </div>
       </header>
 

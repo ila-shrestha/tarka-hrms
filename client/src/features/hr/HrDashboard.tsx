@@ -13,6 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip as UiTooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiRequest } from "@/lib/api";
+import EmployeeDashboard from "@/features/pages/EmployeeDashboard";
+import type { HrEmployeeProfile } from "@/components/layout/HrWorkspaceLayout";
 import HrEmployeeDirectory from "./HrEmployeeDirectory";
 import HrPerformanceWave from "./HrPerformanceWave";
 import { useHrDashboard } from "./useHrDashboard";
@@ -111,7 +113,7 @@ function EmptyMessage({ icon, title, detail }: { icon: React.ReactNode; title: s
   return <div className="hr-empty-message"><span>{icon}</span><strong>{title}</strong><p>{detail}</p></div>;
 }
 
-export default function HrDashboard({ addEmployeeOpen, onAddEmployeeOpenChange, previewMode = false }: { addEmployeeOpen: boolean; onAddEmployeeOpenChange: (open: boolean) => void; previewMode?: boolean }) {
+export default function HrDashboard({ employee, addEmployeeOpen, onAddEmployeeOpenChange, previewMode = false }: { employee: HrEmployeeProfile; addEmployeeOpen: boolean; onAddEmployeeOpenChange: (open: boolean) => void; previewMode?: boolean }) {
   const { data, loading, errors, refresh } = useHrDashboard(previewMode);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const showMessage = (text: string, error = false) => {
@@ -123,6 +125,7 @@ export default function HrDashboard({ addEmployeeOpen, onAddEmployeeOpenChange, 
     <div className="hr-page-heading"><div><span className="hr-eyebrow">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase()} <i>·</i> PEOPLE OPERATIONS</span><p>Organization dashboard</p></div><div className="hr-page-actions">{previewMode ? <Badge variant="outline" className="hr-data-source is-preview"><span/>HR preview - restricted data</Badge> : <><Badge variant="outline" className="hr-data-source"><span/>Live organization data</Badge><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw size={14} className={loading ? "hr-spin" : ""}/> Refresh</Button></>}</div></div>
     {previewMode && <div className="hr-preview-notice" role="status"><span>PREVIEW</span><p>Organization records and HR actions are available to authorized HR accounts.</p></div>}
     {errors.length > 0 && <div className="hr-data-errors" role="alert"><div><strong>Some dashboard data could not be loaded.</strong><span>{errors.slice(0, 3).join(" · ")}{errors.length > 3 ? ` · +${errors.length - 3} more` : ""}</span></div><Button variant="outline" size="sm" onClick={refresh}><RefreshCw size={13}/> Retry</Button></div>}
+    <EmployeeDashboard employee={employee} workspaceLabel="HR workspace" />
     <WorkforceOverview data={data} loading={loading} previewMode={previewMode}/>
     <div className="hr-overview-grid"><DepartmentDistribution departments={data.departments} loading={loading} previewMode={previewMode}/><AttendanceAnalytics data={data} loading={loading} previewMode={previewMode}/></div>
     <div className="hr-main-grid"><div className="hr-main-column"><LeaveApprovalCentre requests={data.pendingLeaves} loading={loading} previewMode={previewMode} onReviewed={refresh} onMessage={showMessage}/><HrPerformanceWave ratings={data.ratings} reviews={data.reviews} previewMode={previewMode}/><HrEmployeeDirectory employees={data.employees} loading={loading} open={addEmployeeOpen} previewMode={previewMode} onOpenChange={onAddEmployeeOpenChange} onCreated={refresh} onMessage={showMessage}/></div><aside className="hr-aside-column"><TaskAccountability rows={data.taskCompletion} loading={loading} previewMode={previewMode}/><PeopleTimeline employees={data.employees} cycles={data.cycles} leaves={data.pendingLeaves} previewMode={previewMode}/><Card id="workforce-hours" className="hr-card hr-report-card"><span className="hr-eyebrow">REPORTS &amp; ANALYTICS</span><h3>Numbers with context.</h3><p>{previewMode ? "Organization metrics are restricted to HR accounts." : `${activeRows.reduce((sum, value) => sum + value, 0)} active employee records across ${data.departments.length} departments. Monthly hours reflect submitted work sessions.`}</p><a href="#attendance">Explore work hours <ArrowUpRight size={14}/></a></Card></aside></div>

@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api";
 import Topbar from "@/components/layout/Topbar";
 import ManagerSidebar from "@/components/layout/ManagerSidebar";
+import EmployeeDashboard from "@/features/pages/EmployeeDashboard";
 
 type Person = { id: number; fullName: string; email?: string; jobTitle?: string; department?: string; status?: string; employeeCode?: string };
 type Leave = { id: number; employeeName: string; leaveType: string; startDate: string; endDate: string; days: number };
@@ -17,7 +18,7 @@ type Hours = { employeeId: number; fullName: string; month: string; workedHours:
 
 export default function ManagerDashboardPage() {
   const router = useRouter();
-  const [profile, setProfile] = useState({ name: "Manager", designation: "Manager" });
+  const [profile, setProfile] = useState({ name: "", designation: "", id: "", email: "", phone: "", department: "", manager: "", joiningDate: "", status: "" });
   const [team, setTeam] = useState<Person[]>([]);
   const [hours, setHours] = useState<Hours[]>([]);
   const [leaves, setLeaves] = useState<Leave[]>([]);
@@ -44,7 +45,7 @@ export default function ManagerDashboardPage() {
       const value = (index: number) => results[index].status === "fulfilled" ? results[index].value : null;
       const failures = results.flatMap((result, index) => result.status === "rejected" ? [`${["Profile", "Team", "Hours", "Leave requests"][index]} could not be loaded.`] : []);
       const own = value(0)?.employee;
-      if (own) setProfile({ name: own.fullName || user.email || "Manager", designation: own.jobTitle || "Manager" });
+      if (own) setProfile({ name: own.fullName || "", designation: own.jobTitle || "", id: own.employeeCode || "", email: own.email || user.email || "", phone: own.phone || "", department: own.department || "", manager: own.managerName || "", joiningDate: own.joinDate || "", status: own.status || "" });
       setTeam(value(1)?.employees ?? []); setHours(value(2)?.data ?? []); setLeaves(value(3)?.requests ?? []);
       setError(failures.join(" ")); setLoading(false);
     };
@@ -61,7 +62,8 @@ export default function ManagerDashboardPage() {
     finally { setWorking(null); window.setTimeout(() => setNotice(""), 4000); }
   }, []);
 
-  return <div className={`hr-shell manager-shell${sidebarOpen ? " hr-shell-sidebar-open" : ""}`}><ManagerSidebar/>{sidebarOpen && <button type="button" className="hr-sidebar-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}/>}<main className="hr-main"><Topbar employee={profile} onOpenProfile={() => document.getElementById("manager-overview")?.scrollIntoView({ behavior: "smooth" })} onGoDashboard={() => router.push("/manager/dashboard")} isProfilePage={false} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((open) => !open)}/>
+  return <div className={`hr-shell manager-shell${sidebarOpen ? " hr-shell-sidebar-open" : ""}`}><ManagerSidebar onNavigate={() => { if (window.matchMedia("(max-width: 850px)").matches) setSidebarOpen(false); }}/>{sidebarOpen && <button type="button" className="hr-sidebar-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}/>}<main className="hr-main"><Topbar employee={profile} onOpenProfile={() => router.push("/employee/profile")} onGoDashboard={() => router.push("/manager/dashboard")} isProfilePage={false} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((open) => !open)}/>
+    <EmployeeDashboard employee={profile} workspaceLabel="Manager workspace"/>
     <div className="manager-dashboard" id="manager-overview"><div className="manager-heading"><div><span className="hr-eyebrow">PEOPLE LEADERSHIP / YOUR TEAM</span><h1>A thoughtful week starts here.</h1><p>Real-time work and leave signals from your direct reports.</p></div><Button variant="outline" size="sm" onClick={() => setRetry((count) => count + 1)} disabled={loading}><RefreshCw size={14}/>Refresh</Button></div>
       {error && <div className="hr-data-errors" role="alert"><span>{error}</span><Button variant="outline" size="sm" onClick={() => setRetry((count) => count + 1)}>Retry</Button></div>}
       {notice && <p className="manager-notice" role="status">{notice}</p>}

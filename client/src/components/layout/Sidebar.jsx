@@ -3,9 +3,9 @@ import {
   CalendarCheck,
   ChartNoAxesCombined,
   CircleHelp,
-  ClipboardList,
   Clock3,
   LayoutDashboard,
+  ListChecks,
   Sparkles,
   UserRound,
   UsersRound,
@@ -36,9 +36,9 @@ function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () =
         <a className="nav-link" href="/employee/dashboard#overview" onClick={onNavigate}>
           <UsersRound size={17} /> My Work
         </a>
-        <span className="nav-link nav-link-disabled" aria-disabled="true" title="Task Planning is coming soon">
-          <ClipboardList size={17} /> Task Planning <span className="nav-soon">Soon</span>
-        </span>
+        <a className={`nav-link${activeSection === "tasks" ? " active" : ""}`} href="/employee/tasks" aria-current={activeSection === "tasks" ? "page" : undefined} onClick={onNavigate}>
+          <ListChecks size={17} /> My Tasks
+        </a>
         <a className={`nav-link${activeSection === "daily-log" ? " active" : ""}`} href="/employee/daily-log" aria-current={activeSection === "daily-log" ? "page" : undefined} onClick={onNavigate}>
           <Clock3 size={17} /> Daily Work Log
         </a>

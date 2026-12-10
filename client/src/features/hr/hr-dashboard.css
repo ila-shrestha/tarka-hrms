@@ -145,6 +145,78 @@
 .hr-review-progress-track span,.hr-task-progress span { background:#438d72; }
 .hr-report-card { border-radius:10px!important; background:#f1f4ef!important; }.hr-count-badge { border-color:#dfe5df!important; background:#f3f5f2!important; color:#627267!important; }
 .hr-report-card h3 { letter-spacing:-.02em; }
+.hr-nav { gap:5px; }
+.hr-nav-group { display:grid; gap:3px; }
+.hr-nav-group-trigger { display:flex; width:100%; min-height:34px; align-items:center; justify-content:space-between; border:0; border-radius:8px; padding:0 9px; background:transparent; color:#65776a; font:inherit; font-size:11px; font-weight:700; text-align:left; cursor:pointer; }
+.hr-nav-group-trigger:hover { background:#e8eee5; color:#267660; }
+.hr-nav-group-trigger svg { color:#87958a; transition:transform .18s ease; }
+.hr-nav-group-trigger[data-state="open"] svg { transform:rotate(180deg); }
+.hr-nav-subgroup { display:grid; gap:2px; padding-left:7px; }
+.hr-nav-subgroup .hr-nav-link { min-height:31px; font-size:10px; }
+.hr-nav button.hr-nav-link { width:100%; background:transparent; text-align:left; cursor:pointer; }
+.hr-nav button.hr-nav-link:hover { background:#e5eee2; color:#267660; }
+.hr-sidebar-bottom { gap:7px; }
+.hr-logout-button { display:inline-flex; min-height:30px; align-items:center; gap:7px; margin-left:auto; border:1px solid #dfe6df; border-radius:7px; padding:0 8px; background:transparent; color:#697a70; font:inherit; font-size:10px; cursor:pointer; }
+.hr-logout-button:hover { border-color:#cbd9cf; background:#fff; color:#316b55; }
+.employee-profile-page,.my-tasks-page { width:min(100%,1120px); margin:0 auto; padding:26px clamp(18px,3vw,40px) 44px; }
+.employee-profile-heading,.my-tasks-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.employee-profile-heading p,.my-tasks-heading > div > p { margin:0 0 6px; color:#809087; font-size:10px; font-weight:750; letter-spacing:.11em; }
+.employee-profile-heading h1,.my-tasks-heading h1 { margin:0; color:#233d31; font-size:clamp(24px,3vw,32px); font-weight:700; letter-spacing:-.045em; }
+.employee-profile-heading > div > span,.my-tasks-heading > div > span { display:block; margin-top:6px; color:#78877d; font-size:12px; }
+.profile-identity-card.ui-card,.profile-information-card.ui-card,.my-tasks-card.ui-card { border:1px solid #e1e8df; border-radius:12px; background:#fff; box-shadow:0 4px 16px rgba(36,65,47,.035); }
+.profile-identity-content.ui-card-content { display:flex; align-items:center; gap:17px; padding:19px 21px; }
+.profile-identity-avatar { display:grid; width:64px; height:64px; flex:none; place-items:center; border:1px solid #d5e6d8; border-radius:18px; background:#e9f3e7; color:#39765a; font-size:20px; font-weight:750; letter-spacing:-.04em; }
+.profile-identity-copy { min-width:0; flex:1; }
+.profile-identity-copy > span { color:#829188; font-size:9px; font-weight:750; letter-spacing:.1em; }
+.profile-identity-copy h2 { margin:4px 0 2px; color:#294536; font-size:20px; font-weight:700; letter-spacing:-.035em; }
+.profile-identity-copy p { margin:0; color:#697b70; font-size:12px; }
+.profile-identity-copy small { display:block; margin-top:7px; color:#94a097; font-size:10px; }
+.profile-identity-mark { display:inline-flex; align-items:center; gap:6px; color:#7b8a7f; font-size:10px; }
+.profile-content-grid { display:grid; grid-template-columns:1fr 1.2fr; gap:13px; margin-top:13px; }
+.profile-card-heading.ui-card-header,.my-tasks-card-heading.ui-card-header { display:flex; align-items:center; justify-content:space-between; padding:17px 18px 12px; }
+.profile-card-heading .ui-card-title,.my-tasks-card-heading .ui-card-title { color:#30473a; font-size:15px; letter-spacing:-.025em; }
+.profile-card-heading .ui-card-description,.my-tasks-card-heading .ui-card-description { margin-top:4px; color:#85938a; font-size:10px; }
+.profile-details-grid.ui-card-content { display:grid; grid-template-columns:1fr; gap:0; padding:0 18px 13px; }
+.profile-information-card:last-child .profile-details-grid { grid-template-columns:1fr 1fr; column-gap:15px; }
+.profile-detail-item { display:flex; min-width:0; align-items:center; gap:10px; border-top:1px solid #edf1eb; padding:11px 0; }
+.profile-detail-icon { display:grid; width:32px; height:32px; flex:none; place-items:center; border:1px solid #e2eade; border-radius:9px; background:#f4f7f0; color:#63856d; }
+.profile-detail-item > div { display:grid; min-width:0; flex:1; gap:3px; }
+.profile-detail-item > div > span,.profile-detail-item label { color:#8b988e; font-size:9px; }
+.profile-detail-item strong { overflow:hidden; color:#405649; font-size:11px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+.profile-phone-field .ui-input { height:32px; border-color:#e3e9e2; border-radius:7px; padding:0 8px; background:#fff; font-size:10px; }
+.profile-save-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
+.profile-save-row p { margin:0; color:#8a978d; font-size:10px; }
+.profile-save-row > div { display:flex; align-items:center; gap:10px; }
+.profile-save-note { color:#467d59; font-size:10px; }
+.my-tasks-heading .ui-button { gap:7px; }
+.my-tasks-error { display:flex; align-items:center; gap:9px; margin-bottom:12px; border:1px solid #efd8ce; border-radius:9px; padding:9px 12px; background:#fff8f5; color:#8d5c50; font-size:11px; }
+.my-tasks-error .ui-button { margin-left:auto; }
+.my-tasks-card-heading .ui-badge { flex:none; }
+.my-tasks-list.ui-card-content { padding:0 18px 14px; }
+.my-task-row { display:flex; align-items:flex-start; gap:12px; border-top:1px solid #edf1eb; padding:15px 0; }
+.my-task-row:first-child { border-top:0; }
+.my-task-status-icon { display:grid; width:34px; height:34px; flex:none; place-items:center; border:1px solid #e0e9df; border-radius:9px; background:#f4f7f1; color:#688670; }
+.my-task-status-icon.is-done { border-color:#d4e8d6; background:#edf7ed; color:#418052; }
+.my-task-copy { min-width:0; flex:1; }
+.my-task-title-row { display:flex; align-items:center; gap:8px; }
+.my-task-title-row h2 { overflow:hidden; margin:0; color:#344c3b; font-size:13px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.my-task-title-row .ui-badge,.my-task-actions .ui-badge { flex:none; font-size:9px; }
+.my-task-copy > p { margin:6px 0 0; color:#718177; font-size:11px; line-height:1.5; }
+.my-task-copy > span { display:flex; align-items:center; gap:5px; margin-top:8px; color:#8b988e; font-size:10px; }
+.my-task-actions { display:flex; align-items:center; gap:8px; }
+.my-task-actions .ui-button { min-height:30px; white-space:nowrap; }
+.my-task-skeleton { height:64px; margin-top:9px; border-radius:8px; background:#f0f3ee!important; }
+.my-tasks-empty { display:grid; min-height:180px; align-content:center; justify-items:center; gap:7px; color:#78877d; text-align:center; }
+.my-tasks-empty > span { display:grid; width:40px; height:40px; place-items:center; border-radius:11px; background:#eff4eb; color:#63856d; }
+.my-tasks-empty strong { color:#415848; font-size:12px; }
+.my-tasks-empty p { margin:0; font-size:10px; }
+.my-task-time-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr); align-items:stretch; gap:13px; margin-bottom:13px; }
+.my-task-time-grid .stats-grid { height:100%; grid-template-columns:minmax(0,1fr); }
+.my-task-time-grid .stat-card:first-child { min-height:100%; grid-column:auto; }
+.my-tasks-notice { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; border:1px solid #d8e8d9; border-radius:9px; padding:9px 12px; background:#f0f7ed; color:#57765f; font-size:11px; }
+.my-tasks-notice button { border:0; background:transparent; color:inherit; font-size:18px; cursor:pointer; }
+.profile-phone-field .ui-input { width:100%; border:1px solid #e3e9e2; color:#405649; outline:none; }
+.profile-phone-field .ui-input:focus-visible { border-color:#6fa48b; box-shadow:0 0 0 3px rgba(87,153,116,.13); }
 .hr-sidebar-backdrop { display:none; }
 .manager-sidebar { position:sticky; top:0; display:flex; height:100vh; flex-direction:column; border-right:1px solid #e3e8dc; padding:25px 16px 16px; background:#f2f3e9; }
 .manager-brand { display:flex; align-items:center; gap:10px; padding:0 10px; color:#264438; text-decoration:none; }.manager-brand strong { font-size:17px; letter-spacing:-.055em; }.manager-brand-mark { display:grid; width:31px; height:31px; place-items:center; border-radius:11px; background:#1d725e; color:#e8f1c9; font-size:22px; font-weight:800; font-style:italic; line-height:1; letter-spacing:-.09em; }.manager-brand-mark span { color:#b7d972; }
@@ -153,4 +225,6 @@
 @media(max-width:1100px) { .hr-shell { grid-template-columns:232px minmax(0,1fr); }.hr-sidebar { padding-right:12px; padding-left:12px; }.hr-overview-band { grid-template-columns:minmax(200px,.7fr) minmax(420px,1.3fr); gap:9px; padding:20px; }.hr-overview-stat { padding-right:10px; padding-left:10px; }.hr-main-grid { grid-template-columns:minmax(0,1.35fr) minmax(245px,.8fr); }.hr-performance-content.ui-card-content { grid-template-columns:minmax(0,1.4fr) minmax(165px,.65fr); gap:10px; padding-right:13px; padding-left:13px; } }
 @media(max-width:850px) { .hr-shell { display:block; }.hr-sidebar,.manager-sidebar { position:fixed; z-index:55; inset:0 auto 0 0; width:264px; transform:translateX(-105%); transition:transform .22s ease; box-shadow:12px 0 34px rgba(34,61,42,.16); }.hr-shell-sidebar-open .hr-sidebar,.hr-shell-sidebar-open .manager-sidebar { transform:translateX(0); }.hr-sidebar-backdrop { position:fixed; z-index:50; inset:0; display:block; border:0; background:rgba(33,56,43,.27); backdrop-filter:blur(2px); }.hr-main > .topbar { position:sticky; top:0; z-index:30; }.hr-overview-grid { grid-template-columns:1fr 1.25fr; }.hr-main-grid { grid-template-columns:minmax(0,1.3fr) minmax(230px,.8fr); }.hr-overview-band { grid-template-columns:1fr; }.hr-overview-copy p { max-width:520px; }.hr-overview-stats { min-height:90px; }.hr-overview-stat:first-child { border-left:0; padding-left:0; } }
 @media(max-width:650px) { .hr-dashboard-page { padding:17px 13px 22px; }.hr-main > .topbar { min-height:59px; padding-right:12px; padding-left:12px; }.hr-main > .topbar .topbar-user { display:none; }.hr-page-heading { align-items:flex-start; flex-direction:column; gap:10px; }.hr-page-actions { width:100%; justify-content:space-between; }.hr-overview-band { gap:15px; border-radius:15px; padding:18px 16px; }.hr-overview-copy h1 { font-size:20px; }.hr-overview-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px 0; }.hr-overview-stat:nth-child(3) { border-left:0; padding-left:0; }.hr-overview-stat strong { margin-top:7px; font-size:25px; }.hr-overview-stat small { font-size:8px; }.hr-overview-grid,.hr-main-grid { grid-template-columns:1fr; }.hr-section-header.ui-card-header { padding:15px 14px 9px; }.hr-section-header .ui-card-title { font-size:14px; }.hr-section-header .ui-card-description { max-width:245px; }.hr-department-content.ui-card-content,.hr-attendance-content.ui-card-content,.hr-leave-content.ui-card-content,.hr-task-content.ui-card-content,.hr-timeline-content.ui-card-content,.hr-calendar-content.ui-card-content { padding-right:14px; padding-left:14px; }.hr-performance-content.ui-card-content { grid-template-columns:1fr; padding:4px 12px 13px; }.hr-wave-chart-wrap { height:225px; }.hr-performance-aside { display:grid; grid-template-columns:1fr 1fr; align-items:start; }.hr-score-block { grid-row:span 2; }.hr-review-progress { grid-column:1/-1; }.hr-directory-tools { gap:5px; }.hr-search { width:118px; }.hr-directory-content.ui-card-content { padding-right:12px; padding-left:12px; }.hr-add-button.ui-button { font-size:8px; }.hr-data-errors { align-items:flex-start; }.hr-data-errors span { max-width:225px; white-space:normal; }.hr-footer { flex-direction:column; }.hr-attendance-presence { align-items:flex-start; flex-wrap:wrap; }.hr-presence-detail { width:100%; margin-left:14px; text-align:left; }.hr-loading { grid-template-columns:1fr; padding:14px; }.hr-loading-sidebar { display:none; }.hr-loading-grid { grid-template-columns:1fr; }.hr-loading-grid .ui-skeleton { height:120px; }.manager-dashboard { padding:18px 13px; }.manager-heading { align-items:flex-start; }.manager-heading h1 { font-size:22px; }.manager-stats { gap:7px; }.manager-stat { grid-template-columns:20px 1fr; gap:5px; padding:11px!important; }.manager-stat > strong { grid-column:2; grid-row:auto; font-size:20px; }.manager-stat > small { grid-column:1/-1; }.manager-content-grid { grid-template-columns:1fr; }.manager-hours-list > div { grid-template-columns:90px minmax(55px,1fr) 38px; gap:8px; } }
+@media(max-width:850px) { .profile-content-grid { grid-template-columns:1fr; } }
+@media(max-width:650px) { .my-task-time-grid { grid-template-columns:1fr; }.my-task-time-grid .stats-grid { grid-template-columns:1fr; }.employee-profile-page,.my-tasks-page { padding:20px 14px 28px; }.employee-profile-heading,.my-tasks-heading { align-items:flex-start; flex-direction:column; }.profile-identity-content.ui-card-content { align-items:flex-start; padding:15px; }.profile-identity-mark { display:none; }.profile-identity-avatar { width:54px; height:54px; }.profile-identity-copy h2 { font-size:17px; }.profile-information-card:last-child .profile-details-grid { grid-template-columns:1fr; }.profile-save-row { align-items:flex-start; flex-direction:column; }.profile-save-row > div { width:100%; justify-content:space-between; }.my-task-row { flex-wrap:wrap; }.my-task-copy { width:calc(100% - 46px); flex:none; }.my-task-actions { width:100%; justify-content:flex-end; margin-left:46px; }.my-task-title-row { align-items:flex-start; flex-direction:column; }.my-task-title-row h2 { white-space:normal; } }
 @media(prefers-reduced-motion:reduce) { .workspace-switcher-pulse,.hr-presence-dot,.hr-spin { animation:none; } .hr-shell *, .hr-shell *::before, .hr-shell *::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; } }

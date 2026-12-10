@@ -1,7 +1,10 @@
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Sidebar from "../components/layout/Sidebar";
 import Topbar from "../components/layout/Topbar";
+import HrSidebar from "../components/layout/HrSidebar";
+import ManagerSidebar from "../components/layout/ManagerSidebar";
 
 function EmployeeLayout({
   children,
@@ -11,21 +14,50 @@ function EmployeeLayout({
   isProfilePage,
   activeSection = "daily-log",
 }) {
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const role = employee?.role || "employee";
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
+      const breakpoint = role === "employee" ? 760 : 850;
+      if (window.matchMedia(`(max-width: ${breakpoint}px)`).matches) setSidebarOpen(false);
     }, 0);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [role]);
 
   function toggleSidebar() {
     setSidebarOpen((open) => !open);
   }
 
   function closeSidebar() {
-    if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
+    const breakpoint = role === "employee" ? 760 : 850;
+    if (window.matchMedia(`(max-width: ${breakpoint}px)`).matches) setSidebarOpen(false);
+  }
+
+  if (role === "hr_admin" || role === "manager") {
+    return (
+      <div className={`hr-shell${sidebarOpen ? " hr-shell-sidebar-open" : ""}`}>
+        {role === "hr_admin" ? (
+          <HrSidebar
+            onNavigate={closeSidebar}
+            onAddEmployee={() => router.push("/hr/dashboard?createEmployee=1")}
+          />
+        ) : <ManagerSidebar onNavigate={closeSidebar} />}
+        {sidebarOpen && <button type="button" className="hr-sidebar-backdrop" aria-label="Close navigation" onClick={closeSidebar} />}
+        <main className="hr-main">
+          <Topbar
+            employee={employee}
+            onOpenProfile={onOpenProfile}
+            onGoDashboard={() => router.push(role === "hr_admin" ? "/hr/dashboard" : "/manager/dashboard")}
+            isProfilePage={isProfilePage}
+            sidebarOpen={sidebarOpen}
+            onToggleSidebar={toggleSidebar}
+          />
+          {children}
+        </main>
+      </div>
+    );
   }
 
   return (

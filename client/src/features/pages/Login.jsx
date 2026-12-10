@@ -8,6 +8,18 @@ import Card from '../../components/ui/card';
 import { Eye, EyeOff } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 
+const workspaceByRole = {
+  employee: '/employee/dashboard',
+  manager: '/manager/dashboard',
+  hr_admin: '/hr/dashboard',
+};
+
+function normalizeRole(value) {
+  return typeof value === 'string'
+    ? value.trim().toLowerCase().replace(/[\s-]+/g, '_')
+    : '';
+}
+
 function Login() {
   const router = useRouter();
 
@@ -31,19 +43,15 @@ function Login() {
         }),
       });
 
-      const workspaceByRole = {
-        employee: '/employee/dashboard',
-        hr_admin: '/hr/dashboard',
-        manager: '/manager/dashboard',
-      };
-      const destination = workspaceByRole[data.user.role];
+      const role = normalizeRole(data?.user?.role);
+      const destination = workspaceByRole[role];
 
       if (!destination) {
         throw new Error('This account does not have an assigned workspace.');
       }
 
       sessionStorage.setItem('token', data.token);
-      sessionStorage.setItem('user', JSON.stringify(data.user));
+      sessionStorage.setItem('user', JSON.stringify({ ...data.user, role }));
 
       if (data.user.mustChangePassword) {
         router.push('/employee/change-password');

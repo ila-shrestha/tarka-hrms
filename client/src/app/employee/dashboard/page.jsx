@@ -39,13 +39,8 @@ export default function DashboardPage() {
         return;
       }
 
-      if (user.role !== 'employee') {
-        const workspace = user.role === 'hr_admin'
-          ? '/hr/dashboard'
-          : user.role === 'manager'
-            ? '/manager/dashboard'
-            : '/';
-        router.replace(workspace);
+      if (!['employee', 'hr_admin', 'manager'].includes(user.role)) {
+        router.replace('/');
         return;
       }
 

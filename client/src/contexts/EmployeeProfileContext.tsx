@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { apiRequest } from "../lib/api";
 
 export interface EmployeeProfileData {
+    role: "employee" | "hr_admin" | "manager";
     name: string;
     id: string;
     email: string;
@@ -65,7 +66,7 @@ export function EmployeeProfileProvider({
         try {
             const user = JSON.parse(storedUser);
 
-            if (user.role !== "employee") {
+            if (!["employee", "hr_admin", "manager"].includes(user.role)) {
                 const workspace = user.role === "hr_admin"
                     ? "/hr/dashboard"
                     : user.role === "manager"
@@ -84,6 +85,7 @@ export function EmployeeProfileProvider({
             const profile = data.employee;
 
             setEmployee({
+                role: user.role,
                 name: profile.fullName || "",
                 id: String(profile.employeeCode || ""),
                 email: profile.email || "",

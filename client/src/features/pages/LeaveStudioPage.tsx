@@ -10,7 +10,6 @@ import LeaveHistory from "../leave/LeaveHistory";
 import { generateLeaveApplication } from "../leave/leaveApplicationGenerator";
 import { useLeaveStudio } from "../leave/useLeaveStudio";
 import type { LeaveApplicationDraft } from "../leave/types";
-import { employee } from "../../data/employee";
 import { useEmployeeProfile } from "../../contexts/EmployeeProfileContext";
 const emptyDraft: LeaveApplicationDraft = {
   leaveTypeId: "",
