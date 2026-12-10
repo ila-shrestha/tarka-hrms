@@ -6,13 +6,57 @@
 -- Run order matters: a table must exist before another points to it.
 -- =====================================================================
 
+-- 0. platform_admins: independent Team Tarka administrators
+CREATE TABLE IF NOT EXISTS platform_admins (
+    id                   SERIAL PRIMARY KEY,
+    full_name            VARCHAR(100) NOT NULL,
+    email                VARCHAR(150) NOT NULL,
+    password_hash        TEXT NOT NULL,
+    is_active            BOOLEAN NOT NULL DEFAULT TRUE,
+    must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_admins_email_lower
+    ON platform_admins (LOWER(email));
+
 -- 1. organizations: one row per company using the system
 CREATE TABLE IF NOT EXISTS organizations (
-    id          SERIAL PRIMARY KEY,
-    name        VARCHAR(150) NOT NULL,
-    email       VARCHAR(150) NOT NULL UNIQUE,
-    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    id                          SERIAL PRIMARY KEY,
+    name                        VARCHAR(150) NOT NULL,
+    email                       VARCHAR(150) NOT NULL UNIQUE,
+    status                      VARCHAR(20) NOT NULL DEFAULT 'active'
+                                CHECK (status IN ('active', 'suspended')),
+    created_by_platform_admin_id INTEGER
+                                REFERENCES platform_admins(id) ON DELETE SET NULL,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Upgrade existing databases safely.
+ALTER TABLE organizations
+ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active';
+
+ALTER TABLE organizations
+ADD COLUMN IF NOT EXISTS created_by_platform_admin_id INTEGER
+REFERENCES platform_admins(id) ON DELETE SET NULL;
+
+-- Enforce valid organization statuses on existing databases too.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'organizations_status_check'
+          AND conrelid = 'organizations'::regclass
+    ) THEN
+        ALTER TABLE organizations
+        ADD CONSTRAINT organizations_status_check
+        CHECK (status IN ('active', 'suspended'));
+    END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_organizations_created_by_platform_admin
+    ON organizations (created_by_platform_admin_id);
 
 
 -- 2. roles: system-wide, three fixed roles
