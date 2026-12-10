@@ -1,11 +1,12 @@
 # Data Dictionary
 
-Generated from the real database built by `schema.sql`. Tables first, then views. Every table has `organization_id` (except `organizations` and `roles`), and **every query must filter by it**.
+Generated from the real database built by `schema.sql`. Tables first, then views. Every organization-owned table has `organization_id`, except platform-level tables such as `platform_admins` and shared reference tables such as `roles` and `organizations`. **Every company-data query must filter by `organization_id`.**
 
 Legend: **PK** primary key, **FK** foreign key (points to `table.column`), **required** means the value can not be empty.
 
 ## Contents
 
+- [platform_admins](#platform_admins)
 - [organizations](#organizations)
 - [roles](#roles)
 - [users](#users)
@@ -31,15 +32,31 @@ Legend: **PK** primary key, **FK** foreign key (points to `table.column`), **req
 - [employee_performance_summary](#employee-performance-summary) (view)
 - [report_rating_by_department](#report-rating-by-department) (view)
 
+## platform_admins
+
+Independent Team Tarka administrators. These accounts manage platform-level operations and are separate from company users.
+
+| Column | Type | Required | Key / links | Default |
+|---|---|---|---|---|
+| `id` | integer | yes | PK | auto number |
+| `full_name` | varchar(100) | yes |  |  |
+| `email` | varchar(150) | yes | Unique, case-insensitive |  |
+| `password_hash` | text | yes |  |  |
+| `is_active` | boolean | yes |  | true |
+| `must_change_password` | boolean | yes |  | true |
+| `created_at` | timestamptz | yes |  | now() |
+
 ## organizations
 
-One row per company using the system. Every other table points back to it.
+One row per company using the system. Organization-owned tables reference it through `organization_id`. Platform-level tables are independent.
 
 | Column | Type | Required | Key / links | Default |
 |---|---|---|---|---|
 | `id` | integer | yes | PK | auto number |
 | `name` | varchar(150) | yes |  |  |
 | `email` | varchar(150) | yes |  |  |
+| `status` | varchar(20) | yes | CHECK: active or suspended | active |
+| `created_by_platform_admin_id` | integer | no | FK → platform_admins.id | null |
 | `created_at` | timestamptz | yes |  | now() |
 
 ## roles
@@ -63,6 +80,7 @@ Login accounts: email, hashed password, role. One user belongs to one organizati
 | `email` | varchar(150) | yes |  |  |
 | `password_hash` | text | yes |  |  |
 | `is_active` | boolean | yes |  | true |
+| `must_change_password` | boolean | yes |  | true |
 | `created_at` | timestamptz | yes |  | now() |
 
 **Rules the database enforces**

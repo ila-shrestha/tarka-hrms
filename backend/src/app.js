@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import pool from './config/db.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import platformAdminRoutes from './modules/platform-admin/platform-admin.routes.js';
+import platformAdminOrganizationRoutes from './modules/platform-admin/platform-admin.organizations.routes.js';
 import employeeRoutes from './modules/employees/employees.routes.js';
 import attendanceRoutes from './modules/attendance/attendance.routes.js';
 import leaveRoutes from './modules/leave/leave.routes.js';
@@ -30,6 +32,10 @@ app.use(express.json());
 
 // Authentication routes
 app.use('/api/auth', authRoutes);
+
+app.use('/api/admin/organizations', platformAdminOrganizationRoutes);
+// Platform Admin authentication
+app.use('/api/admin/auth', platformAdminRoutes);
 
 // Employee routes
 app.use('/api/employees', employeeRoutes);
