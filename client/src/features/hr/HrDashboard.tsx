@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
-  ArrowUpRight, CalendarDays, Check,
+  CalendarDays, Check,
   CheckCircle2, Clock3, RefreshCw, UsersRound, X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -13,11 +13,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip as UiTooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiRequest } from "@/lib/api";
-import EmployeeDashboard from "@/features/pages/EmployeeDashboard";
-import type { HrEmployeeProfile } from "@/components/layout/HrWorkspaceLayout";
 import HrEmployeeDirectory from "./HrEmployeeDirectory";
 import HrPerformanceWave from "./HrPerformanceWave";
 import { useHrDashboard } from "./useHrDashboard";
+import { useEmployeeProfile } from "@/contexts/EmployeeProfileContext";
 import type { EmployeeRecord } from "./types";
 
 const dateLabel = (date: string | null | undefined, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) => {
@@ -97,38 +96,58 @@ function TaskAccountability({ rows, loading, previewMode }: { rows: ReturnType<t
   return <Card id="task-accountability" className="hr-card hr-task-card"><CardHeader className="hr-section-header"><div><CardTitle>Task accountability</CardTitle><CardDescription>Completion progress across employees with assigned work.</CardDescription></div></CardHeader><CardContent className="hr-task-content">{loading ? <div className="hr-task-skeletons">{[0,1,2,3].map((item)=><Skeleton key={item}/>)}</div> : overview.length ? overview.map((row) => <div className="hr-task-row" key={row.employeeId}><div className="hr-task-row-head"><span>{row.fullName}</span><strong>{Number(row.completionRate).toFixed(0)}%</strong></div><div className="hr-task-progress"><span style={{ width: `${Math.max(0, Math.min(100, Number(row.completionRate)))}%` }}/></div><small>{row.doneTasks} complete <i>·</i> {row.inProgressTasks} in progress <i>·</i> {row.todoTasks} to do</small></div>) : <EmptyMessage icon={<CheckCircle2 size={18}/>} title={previewMode ? "Task data unavailable" : "No assigned tasks to report"} detail={previewMode ? "Sign in with an HR account to view employee task records." : "Task totals appear after work is assigned in the task workspace."}/>}</CardContent></Card>;
 }
 
-function PeopleTimeline({ employees, cycles, leaves, previewMode }: { employees: EmployeeRecord[]; cycles: ReturnType<typeof useHrDashboard>["data"]["cycles"]; leaves: ReturnType<typeof useHrDashboard>["data"]["pendingLeaves"]; previewMode: boolean }) {
+function PeopleActivityTimeline({ employees, leaves, previewMode }: { employees: EmployeeRecord[]; leaves: ReturnType<typeof useHrDashboard>["data"]["pendingLeaves"]; previewMode: boolean }) {
   const events: { id: string; name: string; detail: string; date: string; kind: "join" | "leave" }[] = [
     ...employees.filter((person) => person.joinDate).map((person) => ({ id: `employee-${person.id}`, name: person.fullName, detail: `${person.jobTitle || "Team member"}${person.department ? ` · ${person.department}` : ""}`, date: person.joinDate as string, kind: "join" as const })),
     ...leaves.filter((request) => request.createdAt).map((request) => ({ id: `leave-${request.id}`, name: `${request.employeeName} requested leave`, detail: `${request.leaveType} · ${request.days} days`, date: request.createdAt as string, kind: "leave" as const })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 4);
-  const upcomingCycles = cycles.filter((cycle) => new Date(cycle.startDate).getTime() >= new Date(new Date().setHours(0,0,0,0)).getTime()).sort((a,b)=>a.startDate.localeCompare(b.startDate)).slice(0,3);
-  return <>
-    <Card className="hr-card hr-timeline-card"><CardHeader className="hr-section-header"><div><CardTitle>Employee activity timeline</CardTitle><CardDescription>Recent employee start dates and leave requests.</CardDescription></div></CardHeader><CardContent className="hr-timeline-content">{events.length ? <div className="hr-timeline-list">{events.map((event, index) => <div className="hr-timeline-item" key={event.id}><span className={`hr-timeline-mark mark-${index}`}>{event.kind === "join" ? <UsersRound size={14}/> : <CalendarDays size={14}/>}</span><span className="hr-timeline-line"/><div><strong>{event.name}{event.kind === "join" ? " joined" : ""}</strong><p>{event.detail}</p><small>{dateLabel(event.date, { month: "long", day: "numeric", year: "numeric" })}</small></div></div>)}</div> : <EmptyMessage icon={<UsersRound size={18}/>} title={previewMode ? "Activity data unavailable" : "No recent people activity"} detail={previewMode ? "Sign in with an HR account to view employee activity." : "Join dates and submitted leave requests will appear here."}/>}</CardContent></Card>
-    <Card id="calendar" className="hr-card hr-calendar-card"><CardHeader className="hr-section-header"><div><CardTitle>Working calendar</CardTitle><CardDescription>Review cycle milestones in your organization.</CardDescription></div></CardHeader><CardContent className="hr-calendar-content">{upcomingCycles.length ? upcomingCycles.map((cycle) => <div className="hr-cycle-row" key={cycle.id}><span className="hr-cycle-date"><b>{new Date(cycle.startDate).getDate()}</b><small>{new Intl.DateTimeFormat(undefined,{month:"short"}).format(new Date(cycle.startDate))}</small></span><div><strong>{cycle.name}</strong><span>Review cycle <i>·</i> ends {dateLabel(cycle.endDate)}</span></div><Badge variant={cycle.status === "open" ? "active" : "subtle"}>{cycle.status}</Badge></div>) : <EmptyMessage icon={<CalendarDays size={18}/>} title={previewMode ? "Calendar data unavailable" : "No upcoming review cycles"} detail={previewMode ? "Sign in with an HR account to view organization review cycles." : "The calendar reflects review cycles configured for your organization."}/>}</CardContent></Card>
-  </>;
+  return <Card className="hr-card hr-timeline-card"><CardHeader className="hr-section-header"><div><CardTitle>Employee activity timeline</CardTitle><CardDescription>Recent employee start dates and leave requests.</CardDescription></div></CardHeader><CardContent className="hr-timeline-content">{events.length ? <div className="hr-timeline-list">{events.map((event, index) => <div className="hr-timeline-item" key={event.id}><span className={`hr-timeline-mark mark-${index}`}>{event.kind === "join" ? <UsersRound size={14}/> : <CalendarDays size={14}/>}</span><span className="hr-timeline-line"/><div><strong>{event.name}{event.kind === "join" ? " joined" : ""}</strong><p>{event.detail}</p><small>{dateLabel(event.date, { month: "long", day: "numeric", year: "numeric" })}</small></div></div>)}</div> : <EmptyMessage icon={<UsersRound size={18}/>} title={previewMode ? "Activity data unavailable" : "No recent people activity"} detail={previewMode ? "Sign in with an HR account to view employee activity." : "Join dates and submitted leave requests will appear here."}/>}</CardContent></Card>;
 }
 
+function HrCalendarCard({ cycles, previewMode }: { cycles: ReturnType<typeof useHrDashboard>["data"]["cycles"]; previewMode: boolean }) {
+  const upcomingCycles = cycles.filter((cycle) => new Date(cycle.startDate).getTime() >= new Date(new Date().setHours(0, 0, 0, 0)).getTime()).sort((a, b) => a.startDate.localeCompare(b.startDate)).slice(0, 3);
+  return <Card className="hr-card hr-calendar-card"><CardHeader className="hr-section-header"><div><CardTitle>Working calendar</CardTitle><CardDescription>Review cycle milestones in your organization.</CardDescription></div></CardHeader><CardContent className="hr-calendar-content">{upcomingCycles.length ? upcomingCycles.map((cycle) => <div className="hr-cycle-row" key={cycle.id}><span className="hr-cycle-date"><b>{new Date(cycle.startDate).getDate()}</b><small>{new Intl.DateTimeFormat(undefined, { month: "short" }).format(new Date(cycle.startDate))}</small></span><div><strong>{cycle.name}</strong><span>Review cycle <i>·</i> ends {dateLabel(cycle.endDate)}</span></div><Badge variant={cycle.status === "open" ? "active" : "subtle"}>{cycle.status}</Badge></div>) : <EmptyMessage icon={<CalendarDays size={18}/>} title={previewMode ? "Calendar data unavailable" : "No upcoming review cycles"} detail={previewMode ? "Sign in with an HR account to view organization review cycles." : "The calendar reflects review cycles configured for your organization."}/>}</CardContent></Card>;
+}
 function EmptyMessage({ icon, title, detail }: { icon: React.ReactNode; title: string; detail: string }) {
   return <div className="hr-empty-message"><span>{icon}</span><strong>{title}</strong><p>{detail}</p></div>;
 }
 
-export default function HrDashboard({ employee, addEmployeeOpen, onAddEmployeeOpenChange, previewMode = false }: { employee: HrEmployeeProfile; addEmployeeOpen: boolean; onAddEmployeeOpenChange: (open: boolean) => void; previewMode?: boolean }) {
+export type HrDashboardView = "dashboard" | "directory" | "leave" | "reports" | "calendar";
+
+export default function HrDashboard({ view = "dashboard" }: { view?: HrDashboardView }) {
+  const { employee } = useEmployeeProfile();
+  const previewMode = employee.role === "employee";
   const { data, loading, errors, refresh } = useHrDashboard(previewMode);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
   const showMessage = (text: string, error = false) => {
     setNotice({ text, error }); window.setTimeout(() => setNotice(null), 4500);
   };
-  const activeRows = useMemo(() => data.departments.map((item) => Number(item.activeEmployees || 0)), [data.departments]);
-  return <div className="hr-dashboard-page" id="overview">
+  const titleByView: Record<HrDashboardView, string> = {
+    dashboard: "Organization dashboard",
+    directory: "Manage employees",
+    leave: "Leave management",
+    reports: "Reports & analytics",
+    calendar: "Calendar & holidays",
+  };
+
+  return <div className="hr-dashboard-page">
     <AnimatePresence>{notice && <motion.div className={`hr-toast${notice.error ? " is-error" : ""}`} role={notice.error ? "alert" : "status"} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}><span>{notice.error ? <X size={15}/> : <Check size={15}/>}</span>{notice.text}</motion.div>}</AnimatePresence>
-    <div className="hr-page-heading"><div><span className="hr-eyebrow">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase()} <i>·</i> PEOPLE OPERATIONS</span><p>Organization dashboard</p></div><div className="hr-page-actions">{previewMode ? <Badge variant="outline" className="hr-data-source is-preview"><span/>HR preview - restricted data</Badge> : <><Badge variant="outline" className="hr-data-source"><span/>Live organization data</Badge><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw size={14} className={loading ? "hr-spin" : ""}/> Refresh</Button></>}</div></div>
+    <div className="hr-page-heading"><div><span className="hr-eyebrow">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase()} <i>·</i> PEOPLE OPERATIONS</span><p>{titleByView[view]}</p></div><div className="hr-page-actions">{previewMode ? <Badge variant="outline" className="hr-data-source is-preview"><span/>HR preview - restricted data</Badge> : <><Badge variant="outline" className="hr-data-source"><span/>Live organization data</Badge><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw size={14} className={loading ? "hr-spin" : ""}/> Refresh</Button></>}</div></div>
     {previewMode && <div className="hr-preview-notice" role="status"><span>PREVIEW</span><p>Organization records and HR actions are available to authorized HR accounts.</p></div>}
     {errors.length > 0 && <div className="hr-data-errors" role="alert"><div><strong>Some dashboard data could not be loaded.</strong><span>{errors.slice(0, 3).join(" · ")}{errors.length > 3 ? ` · +${errors.length - 3} more` : ""}</span></div><Button variant="outline" size="sm" onClick={refresh}><RefreshCw size={13}/> Retry</Button></div>}
-    <EmployeeDashboard employee={employee} workspaceLabel="HR workspace" />
-    <WorkforceOverview data={data} loading={loading} previewMode={previewMode}/>
-    <div className="hr-overview-grid"><DepartmentDistribution departments={data.departments} loading={loading} previewMode={previewMode}/><AttendanceAnalytics data={data} loading={loading} previewMode={previewMode}/></div>
-    <div className="hr-main-grid"><div className="hr-main-column"><LeaveApprovalCentre requests={data.pendingLeaves} loading={loading} previewMode={previewMode} onReviewed={refresh} onMessage={showMessage}/><HrPerformanceWave ratings={data.ratings} reviews={data.reviews} previewMode={previewMode}/><HrEmployeeDirectory employees={data.employees} loading={loading} open={addEmployeeOpen} previewMode={previewMode} onOpenChange={onAddEmployeeOpenChange} onCreated={refresh} onMessage={showMessage}/></div><aside className="hr-aside-column"><TaskAccountability rows={data.taskCompletion} loading={loading} previewMode={previewMode}/><PeopleTimeline employees={data.employees} cycles={data.cycles} leaves={data.pendingLeaves} previewMode={previewMode}/><Card id="workforce-hours" className="hr-card hr-report-card"><span className="hr-eyebrow">REPORTS &amp; ANALYTICS</span><h3>Numbers with context.</h3><p>{previewMode ? "Organization metrics are restricted to HR accounts." : `${activeRows.reduce((sum, value) => sum + value, 0)} active employee records across ${data.departments.length} departments. Monthly hours reflect submitted work sessions.`}</p><a href="#attendance">Explore work hours <ArrowUpRight size={14}/></a></Card></aside></div>
+
+    {view === "dashboard" && <>
+      <WorkforceOverview data={data} loading={loading} previewMode={previewMode}/>
+      <div className="hr-dashboard-activity"><PeopleActivityTimeline employees={data.employees} leaves={data.pendingLeaves} previewMode={previewMode}/></div>
+    </>}
+    {view === "directory" && <HrEmployeeDirectory employees={data.employees} loading={loading} open={addEmployeeOpen} previewMode={previewMode} onOpenChange={setAddEmployeeOpen} onCreated={refresh} onMessage={showMessage}/>}
+    {view === "leave" && <LeaveApprovalCentre requests={data.pendingLeaves} loading={loading} previewMode={previewMode} onReviewed={refresh} onMessage={showMessage}/>}
+    {view === "reports" && <>
+      <div className="hr-overview-grid"><DepartmentDistribution departments={data.departments} loading={loading} previewMode={previewMode}/><AttendanceAnalytics data={data} loading={loading} previewMode={previewMode}/></div>
+      <div className="hr-main-grid"><div className="hr-main-column"><HrPerformanceWave ratings={data.ratings} reviews={data.reviews} previewMode={previewMode}/></div><aside className="hr-aside-column"><TaskAccountability rows={data.taskCompletion} loading={loading} previewMode={previewMode}/></aside></div>
+    </>}
+    {view === "calendar" && <HrCalendarCard cycles={data.cycles} previewMode={previewMode}/>}
     <footer className="hr-footer"><span>Synergy <i>·</i> People operations</span><span>{previewMode ? "Organization data is restricted to HR accounts." : "Organization metrics are sourced from your HRMS records."}</span></footer>
   </div>;
 }

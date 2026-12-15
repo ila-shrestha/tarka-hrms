@@ -1,35 +1,21 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Plus, Search, UserRoundPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { apiRequest } from "@/lib/api";
+import EmployeeCreateForm from "./EmployeeCreateForm";
 import type { EmployeeRecord } from "./types";
 
-const blank = { fullName: "", email: "", employeeCode: "", password: "", department: "", jobTitle: "" };
 
 export default function HrEmployeeDirectory({ employees, loading, open, previewMode = false, onOpenChange, onCreated, onMessage }: {
   employees: EmployeeRecord[]; loading: boolean; open: boolean; previewMode?: boolean; onOpenChange: (open: boolean) => void; onCreated: () => void; onMessage: (message: string, isError?: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [form, setForm] = useState(blank);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const visibleEmployees = employees.filter((employee) => `${employee.fullName} ${employee.employeeCode} ${employee.department ?? ""} ${employee.jobTitle ?? ""}`.toLowerCase().includes(query.toLowerCase()));
-
-  async function createEmployee(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError("");
-    try {
-      await apiRequest("/employees", { method: "POST", body: JSON.stringify(form) });
-      setForm(blank); onOpenChange(false); onCreated(); onMessage("Employee created. Their first sign-in will prompt a password update.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Employee could not be created.");
-    } finally { setSaving(false); }
-  }
 
   return (
     <Card id="directory" className="hr-card hr-directory-card">
@@ -43,13 +29,9 @@ export default function HrEmployeeDirectory({ employees, loading, open, previewM
         </tbody></table></div>
         {!loading && employees.length > 7 && <p className="hr-table-note">Showing 7 of {employees.length} records. Use search to find a person.</p>}
       </CardContent>
-      <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); if (!next) setError(""); }}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="hr-dialog-content"><span className="hr-eyebrow">NEW TEAM MEMBER</span><DialogTitle>Add an employee</DialogTitle><DialogDescription>Create an organization employee account. A temporary password is required.</DialogDescription>
-          <form onSubmit={createEmployee} className="hr-employee-form">
-            {[{ label: "Full name", key: "fullName", type: "text" }, { label: "Work email", key: "email", type: "email" }, { label: "Employee ID", key: "employeeCode", type: "text" }, { label: "Temporary password", key: "password", type: "password" }, { label: "Department", key: "department", type: "text" }, { label: "Job title", key: "jobTitle", type: "text" }].map(({ label, key, type }) => <label key={key}>{label}<input required={!["department", "jobTitle"].includes(key)} type={type} minLength={key === "password" ? 8 : undefined} value={form[key as keyof typeof form]} autoComplete={key === "password" ? "new-password" : undefined} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}/></label>)}
-            {error && <p className="hr-form-error" role="alert">{error}</p>}
-            <div className="hr-dialog-actions"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create employee"}</Button></div>
-          </form>
+          <EmployeeCreateForm onCreated={() => { onOpenChange(false); onCreated(); }} onMessage={onMessage} onCancel={() => onOpenChange(false)}/>
         </DialogContent>
       </Dialog>
     </Card>
