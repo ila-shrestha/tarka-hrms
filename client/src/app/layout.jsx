@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Synergy | HRMS',
-  description: 'Synergy Human Resource Management System',
+  title: 'Karyomi | HRMS',
+  description: 'Karyomi Human Resource Management System',
 };
 
 export default function RootLayout({ children }) {

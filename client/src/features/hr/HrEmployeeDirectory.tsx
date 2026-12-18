@@ -20,7 +20,7 @@ export default function HrEmployeeDirectory({ employees, loading, open, previewM
   return (
     <Card id="directory" className="hr-card hr-directory-card">
       <CardHeader className="hr-section-header">
-        <div><CardTitle>Employee directory</CardTitle><CardDescription>{previewMode ? "Live employee records require HR access." : "Organization records from the Synergy employee service."}</CardDescription></div>
+        <div><CardTitle>Employee directory</CardTitle><CardDescription>{previewMode ? "Live employee records require HR access." : "Organization records from the Karyomi employee service."}</CardDescription></div>
         <div className="hr-directory-tools"><label className="hr-search"><Search size={15}/><input aria-label="Search employees" placeholder="Find a person" value={query} onChange={(event) => setQuery(event.target.value)} /></label><Button className="hr-add-button" disabled={previewMode} title={previewMode ? "Unavailable in preview" : undefined} onClick={() => onOpenChange(true)}><Plus size={15}/> Add employee</Button></div>
       </CardHeader>
       <CardContent className="hr-directory-content">

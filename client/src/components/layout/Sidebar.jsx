@@ -22,7 +22,7 @@ function Sidebar({ isOpen = true, activeSection = "daily-log", onNavigate = () =
     >
       <div className="sidebar-brand">
         <span className="brand-mark"><Sparkles size={19} /></span>
-        <h2>Synergy</h2>
+        <h2>Karyomi</h2>
       </div>
 
       <WorkspaceSwitcher />

@@ -71,7 +71,7 @@ function Login() {
     <div className="login-page">
       <div className="login-container">
         <div className="login-heading">
-          <h1>Synergy</h1>
+          <h1>Karyomi</h1>
           <h3>An Outstanding Way to Excellence</h3>
           <p>Human Resource Management System</p>
         </div>
@@ -132,7 +132,7 @@ function Login() {
           </form>
         </Card>
 
-        <p className="login-footer">© synergy. All rights reserved.</p>
+        <p className="login-footer">© Karyomi. All rights reserved.</p>
       </div>
     </div>
   );

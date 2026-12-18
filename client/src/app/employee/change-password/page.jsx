@@ -77,7 +77,7 @@ export default function ChangePasswordPage() {
     <div className="login-page">
       <div className="login-container">
         <div className="login-heading">
-          <h1>Synergy</h1>
+          <h1>Karyomi</h1>
           <h3>Secure Your Account</h3>
           <p>Please change your temporary password to continue.</p>
         </div>

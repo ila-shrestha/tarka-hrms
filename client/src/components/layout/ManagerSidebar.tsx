@@ -18,7 +18,7 @@ export default function ManagerSidebar({ onNavigate }: { onNavigate?: () => void
 
   return (
     <aside className="manager-sidebar hr-sidebar" aria-label="Manager workspace navigation">
-      <a href="/manager/dashboard" className="manager-brand hr-brand"><span className="manager-brand-mark hr-brand-mark">s<span>·</span></span><strong>synergy</strong></a>
+      <a href="/manager/dashboard" className="manager-brand hr-brand"><span className="manager-brand-mark hr-brand-mark">k<span>·</span></span><strong>Karyomi</strong></a>
       <WorkspaceSwitcher />
       <div className="hr-sidebar-divider" />
       <nav className="manager-nav hr-nav" aria-label="Manager navigation">

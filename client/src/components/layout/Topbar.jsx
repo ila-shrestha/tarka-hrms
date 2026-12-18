@@ -25,7 +25,7 @@ function Topbar({ employee, onOpenProfile, onGoDashboard, isProfilePage, sidebar
           className="topbar-home"
           onClick={onGoDashboard}
         >
-          Synergy
+          Karyomi
         </button>
       </div>
 

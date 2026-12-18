@@ -33,9 +33,9 @@ export default function HrSidebar({ onNavigate, readOnly = false }: HrSidebarPro
 
   return (
     <aside className="hr-sidebar" aria-label="HR workspace navigation">
-      <Link href="/hr/dashboard" onClick={onNavigate} className="hr-brand" aria-label="Synergy HR dashboard">
-        <span className="hr-brand-mark">s<span>·</span></span>
-        <span className="hr-brand-name">synergy</span>
+      <Link href="/hr/dashboard" onClick={onNavigate} className="hr-brand" aria-label="Karyomi HR dashboard">
+        <span className="hr-brand-mark">k<span>·</span></span>
+        <span className="hr-brand-name">Karyomi</span>
       </Link>
       <WorkspaceSwitcher />
       <div className="hr-sidebar-divider" />

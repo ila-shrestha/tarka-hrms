@@ -148,6 +148,6 @@ export default function HrDashboard({ view = "dashboard" }: { view?: HrDashboard
       <div className="hr-main-grid"><div className="hr-main-column"><HrPerformanceWave ratings={data.ratings} reviews={data.reviews} previewMode={previewMode}/></div><aside className="hr-aside-column"><TaskAccountability rows={data.taskCompletion} loading={loading} previewMode={previewMode}/></aside></div>
     </>}
     {view === "calendar" && <HrCalendarCard cycles={data.cycles} previewMode={previewMode}/>}
-    <footer className="hr-footer"><span>Synergy <i>·</i> People operations</span><span>{previewMode ? "Organization data is restricted to HR accounts." : "Organization metrics are sourced from your HRMS records."}</span></footer>
+    <footer className="hr-footer"><span>Karyomi <i>·</i> People operations</span><span>{previewMode ? "Organization data is restricted to HR accounts." : "Organization metrics are sourced from your HRMS records."}</span></footer>
   </div>;
 }

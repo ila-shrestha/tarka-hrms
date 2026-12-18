@@ -2,7 +2,7 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div>
-        <h2>Synergy</h2>
+        <h2>Karyomi</h2>
       </div>
 
       <p className="sidebar-label">WORKSPACE</p>
