@@ -8,8 +8,8 @@ const sendError = (res, error) => {
   });
 };
 
-// Shared handler: the role is fixed by the route, never taken from the request body.
-const createAccount = (roleName, label) => async (req, res) => {
+// Create an account with a role fixed by the backend service.
+const createAccount = (serviceMethod, accountLabel) => async (req, res) => {
   const data = req.body ?? {};
 
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -47,20 +47,18 @@ const createAccount = (roleName, label) => async (req, res) => {
     });
   }
 
-  try {
-    const employee = await employeeService.createEmployee(
-      req.user.organizationId,
-      {
-        ...data,
-        email: normalizedEmail,
-        employeeCode: employeeCode.trim(),
-        fullName: fullName.trim(),
-      },
-      roleName
-    );
+  try {    const account = await serviceMethod(req.user.organizationId, {
+      ...data,
+      email: normalizedEmail,
+      employeeCode: employeeCode.trim(),
+      fullName: fullName.trim(),
+    });
+
     return res.status(201).json({
-      message: `${label} created successfully`,
-      employee,
+      message: `${accountLabel} created successfully`,
+      employee: account,
+      mustChangePassword: true,
+    });
       mustChangePassword: true,
     });
   } catch (error) {
@@ -68,11 +66,9 @@ const createAccount = (roleName, label) => async (req, res) => {
   }
 };
 
-// HR Admin: create an employee account and profile.
-export const createEmployee = createAccount('employee', 'Employee');
-
-// HR Admin: create a manager account and profile.
-export const createManager = createAccount('manager', 'Manager');
+export const createEmployee = createAccount(employeeService.createEmployee, 'Employee');
+export const createManager = createAccount(employeeService.createManager, 'Manager');
+export const createHrAdmin = createAccount(employeeService.createHrAdmin, 'HR Admin');
 
 const VALID_EMPLOYEE_STATUSES = ['active', 'on_leave', 'inactive'];
 

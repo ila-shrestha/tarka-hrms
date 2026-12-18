@@ -8,8 +8,8 @@ const fail = (status, message) => {
 };
 
 const getReportScope = async (orgId, userId, role) => {
-  if (role === 'hr_admin') {
-    return null; // HR Admin can view the whole organization.
+  if (role === 'org_admin' || role === 'hr_admin') {
+    return null; // Org Admin and HR Admin can view the whole organization.
   }
 
   if (role !== 'manager') {
@@ -30,8 +30,8 @@ const getReportScope = async (orgId, userId, role) => {
 const getScope = (orgId, userId, role) => getReportScope(orgId, userId, role);
 
 export const getHeadcountReport = async (orgId, userId, role) => {
-  if (role !== 'hr_admin') {
-    fail(403, 'Only HR Admins can access organization headcount reports');
+  if (!['org_admin', 'hr_admin'].includes(role)) {
+    fail(403, 'Only Org Admins and HR Admins can access organization headcount reports');
   }
 
   return reportsQueries.headcountByDepartment(orgId);
@@ -60,8 +60,8 @@ export const getTaskCompletionReport = async (orgId, userId, role) => {
 
   const employees = await reportsQueries.taskCompletionByEmployee(orgId, employeeIds);
 
-  // Only HR Admins receive the organization-wide completion figure.
-  const overall = role === 'hr_admin' ? await reportsQueries.taskCompletionOverall(orgId) : null;
+  // Org Admin and HR Admin receive the organization-wide completion figure.
+  const overall = ['org_admin', 'hr_admin'].includes(role) ? await reportsQueries.taskCompletionOverall(orgId) : null;
 
   return { employees, overall };
 };
@@ -73,8 +73,8 @@ export const getPerformanceReport = async (orgId, userId, role) => {
 };
 
 export const getRatingReport = async (orgId, userId, role, filters = {}) => {
-  if (role !== 'hr_admin') {
-    fail(403, 'Only HR Admins can access organization rating reports');
+  if (!['org_admin', 'hr_admin'].includes(role)) {
+    fail(403, 'Only Org Admins and HR Admins can access organization rating reports');
   }
 
   return reportsQueries.ratingByDepartment(orgId, {

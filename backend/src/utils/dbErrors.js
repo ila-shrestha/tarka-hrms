@@ -66,7 +66,7 @@ export function mapDbError(error) {
   ) {
     return {
       status: 400,
-      message: 'The manager must have a login with the manager or hr_admin role',
+      message: 'The manager must have a login with the manager, hr_admin or org_admin role',
     };
   }
 
