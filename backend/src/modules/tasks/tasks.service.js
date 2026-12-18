@@ -85,8 +85,12 @@ const validateAssignees = async (orgId, employeeIds, creator, db) => {
   }
 
   for (const employee of employees) {
-    if (creator.role === 'manager' && employee.managerId !== creator.id) {
-      fail(403, 'Managers can only assign tasks to their direct reports');
+    if (
+      creator.role === 'manager' &&
+      employee.id !== creator.id &&
+      employee.managerId !== creator.id
+    ) {
+      fail(403, 'Managers can only assign tasks to themselves or their direct reports');
     }
   }
 

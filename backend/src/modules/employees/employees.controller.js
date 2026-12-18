@@ -47,8 +47,7 @@ const createAccount = (serviceMethod, accountLabel) => async (req, res) => {
     });
   }
 
-  try {
-    const account = await serviceMethod(req.user.organizationId, {
+  try {    const account = await serviceMethod(req.user.organizationId, {
       ...data,
       email: normalizedEmail,
       employeeCode: employeeCode.trim(),
@@ -58,6 +57,8 @@ const createAccount = (serviceMethod, accountLabel) => async (req, res) => {
     return res.status(201).json({
       message: `${accountLabel} created successfully`,
       employee: account,
+      mustChangePassword: true,
+    });
       mustChangePassword: true,
     });
   } catch (error) {
@@ -241,6 +242,29 @@ export const getMyTeam = async (req, res) => {
     const employees = await employeeService.getMyTeam(req.user.organizationId, req.user.userId);
 
     return res.status(200).json({ employees });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+// HR Admin: reset an employee's password.
+export const resetEmployeePassword = async (req, res) => {
+  const employeeId = Number(req.params.id);
+
+  if (!Number.isInteger(employeeId) || employeeId < 1) {
+    return res.status(400).json({
+      message: 'Invalid employee ID',
+    });
+  }
+
+  try {
+    const result = await employeeService.resetEmployeePassword(req.user.organizationId, employeeId);
+
+    return res.status(200).json({
+      message: 'Employee password reset successfully',
+      temporaryPassword: result.temporaryPassword,
+      mustChangePassword: true,
+    });
   } catch (error) {
     return sendError(res, error);
   }

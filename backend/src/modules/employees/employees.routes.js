@@ -1,3 +1,4 @@
+
 import express from 'express';
 
 import {
@@ -10,6 +11,7 @@ import {
   getMyTeam,
   updateEmployee,
   deactivateEmployee,
+  resetEmployeePassword,
 } from './employees.controller.js';
 
 import {
@@ -47,5 +49,12 @@ router.get('/', authorizeRoles('org_admin', 'hr_admin'), getEmployees);
 router.get('/:id', authorizeRoles('org_admin', 'hr_admin'), getEmployee);
 router.patch('/:id', authorizeRoles('org_admin', 'hr_admin'), updateEmployee);
 router.delete('/:id', authorizeRoles('org_admin', 'hr_admin'), deactivateEmployee);
+
+// HR Admin and Org Admin can reset employee passwords.
+router.post(
+  '/:id/reset-password',
+  authorizeRoles('org_admin', 'hr_admin'),
+  resetEmployeePassword
+);
 
 export default router;

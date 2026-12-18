@@ -36,6 +36,16 @@ router.patch(
 
 // Org Admin, HR Admin and Manager: task management and progress.
 router.post('/', authorizeRoles(...TASK_MANAGEMENT_ROLES), createTask);
+router.get('/progress', authorizeRoles(...TASK_MANAGEMENT_ROLES), getTaskProgress);
+
+router.patch(
+  '/assignments/:assignmentId/status',
+  authorizeRoles(...ALL_ORG_ROLES),
+  updateMyTaskStatus
+);
+
+// Org Admin, HR Admin and Manager: task management and progress.
+router.post('/', authorizeRoles(...TASK_MANAGEMENT_ROLES), createTask);
 
 router.get('/progress', authorizeRoles(...TASK_MANAGEMENT_ROLES), getTaskProgress);
 

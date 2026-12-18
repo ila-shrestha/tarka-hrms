@@ -143,3 +143,38 @@ export const reviewLeaveRequest = async (req, res) => {
     return handleError(res, error);
   }
 };
+
+// GET /api/leave/requests
+export const getOrganizationLeaveRequests = async (req, res) => {
+  try {
+    const requests = await leaveService.getOrganizationLeaveRequests(req.user.organizationId, {
+      status: req.query.status,
+      employeeId: req.query.employeeId,
+    });
+
+    return res.status(200).json({
+      count: requests.length,
+      requests,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+// GET /api/leave/balances
+export const getOrganizationLeaveBalances = async (req, res) => {
+  try {
+    const balances = await leaveService.getOrganizationLeaveBalances(
+      req.user.organizationId,
+      req.query.year
+    );
+
+    return res.status(200).json({
+      year: req.query.year ? Number(req.query.year) : new Date().getFullYear(),
+      count: balances.length,
+      balances,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};

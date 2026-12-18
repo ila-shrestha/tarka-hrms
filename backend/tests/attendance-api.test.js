@@ -255,9 +255,10 @@ test('Attendance history rejects invalid filters', async () => {
 });
 
 test('HR Admin can access their own attendance state', async () => {
-  const { response } = await api('/api/attendance/state', {
+  const { response, data } = await api('/api/attendance/state', {
     token: adminToken,
   });
 
   assert.equal(response.status, 200);
+  assert.equal(data.attendance.state, 'idle');
 });

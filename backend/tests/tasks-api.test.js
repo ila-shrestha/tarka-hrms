@@ -264,6 +264,68 @@ test('Employee can update their task status', async () => {
   assert.equal(data.assignment.status, 'in_progress');
 });
 
+test('HR Admin can view and update their own task assignment', async () => {
+  const created = await api('/api/tasks', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      title: 'HR Admin self-service task',
+      employeeIds: [admin.id],
+    },
+  });
+
+  assert.equal(created.response.status, 201);
+
+  const assignment = created.data.task.assignments[0];
+
+  const tasks = await api('/api/tasks/mine', {
+    token: adminToken,
+  });
+
+  assert.equal(tasks.response.status, 200);
+  assert.ok(tasks.data.tasks.some((task) => task.taskId === created.data.task.id));
+
+  const updated = await api(`/api/tasks/assignments/${assignment.id}/status`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { status: 'in_progress' },
+  });
+
+  assert.equal(updated.response.status, 200);
+  assert.equal(updated.data.assignment.status, 'in_progress');
+});
+
+test('Manager can view and update their own task assignment', async () => {
+  const created = await api('/api/tasks', {
+    method: 'POST',
+    token: managerToken,
+    body: {
+      title: 'Manager self-service task',
+      employeeIds: [manager.id],
+    },
+  });
+
+  assert.equal(created.response.status, 201);
+
+  const assignment = created.data.task.assignments[0];
+
+  const tasks = await api('/api/tasks/mine', {
+    token: managerToken,
+  });
+
+  assert.equal(tasks.response.status, 200);
+  assert.ok(tasks.data.tasks.some((task) => task.taskId === created.data.task.id));
+
+  const updated = await api(`/api/tasks/assignments/${assignment.id}/status`, {
+    method: 'PATCH',
+    token: managerToken,
+    body: { status: 'in_progress' },
+  });
+
+  assert.equal(updated.response.status, 200);
+  assert.equal(updated.data.assignment.status, 'in_progress');
+});
+
 test('Database automatically records task status history', async () => {
   const { response, data } = await api(`/api/tasks/assignments/${assignmentId}/history`, {
     token: employeeToken,
