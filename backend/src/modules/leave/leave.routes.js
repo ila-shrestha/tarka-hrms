@@ -22,24 +22,27 @@ const router = express.Router();
 
 router.use(authenticateToken, requirePasswordChangeComplete);
 
-// Leave types.
-router.get('/types', authorizeRoles('hr_admin', 'manager', 'employee'), getLeaveTypes);
+const ALL_ORG_ROLES = ['org_admin', 'hr_admin', 'manager', 'employee'];
+const LEAVE_REVIEW_ROLES = ['org_admin', 'manager'];
 
-router.post('/types', authorizeRoles('hr_admin'), createLeaveType);
+// Leave types.
+router.get('/types', authorizeRoles(...ALL_ORG_ROLES), getLeaveTypes);
+
+router.post('/types', authorizeRoles('org_admin', 'hr_admin'), createLeaveType);
 
 // Current employee's balance.
-router.get('/balance/me', authorizeRoles('hr_admin', 'manager', 'employee'), getMyLeaveBalance);
+router.get('/balance/me', authorizeRoles(...ALL_ORG_ROLES), getMyLeaveBalance);
 
-// Employee leave requests.
-router.post('/requests', authorizeRoles('employee'), submitLeaveRequest);
+// Personal leave requests.
+router.post('/requests', authorizeRoles(...ALL_ORG_ROLES), submitLeaveRequest);
 
-router.get('/requests/me', authorizeRoles('employee'), getMyLeaveRequests);
+router.get('/requests/me', authorizeRoles(...ALL_ORG_ROLES), getMyLeaveRequests);
 
-router.patch('/requests/:id/cancel', authorizeRoles('employee'), cancelMyLeaveRequest);
+router.patch('/requests/:id/cancel', authorizeRoles(...ALL_ORG_ROLES), cancelMyLeaveRequest);
 
-// Manager and HR Admin review.
-router.get('/requests/pending', authorizeRoles('manager', 'hr_admin'), getPendingLeaveRequests);
+// CEO and Managers review personal leave requests according to reporting hierarchy.
+router.get('/requests/pending', authorizeRoles(...LEAVE_REVIEW_ROLES), getPendingLeaveRequests);
 
-router.patch('/requests/:id/review', authorizeRoles('manager', 'hr_admin'), reviewLeaveRequest);
+router.patch('/requests/:id/review', authorizeRoles(...LEAVE_REVIEW_ROLES), reviewLeaveRequest);
 
 export default router;

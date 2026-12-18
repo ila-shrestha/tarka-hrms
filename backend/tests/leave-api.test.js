@@ -21,13 +21,19 @@ const permanentPassword = 'Permanent@456';
 let server;
 let baseUrl;
 let organizationId;
-let admin;
-let employee;
-let adminToken;
-let employeeToken;
 let leaveTypeId;
 let leaveRequestId;
 let rejectedLeaveRequestId;
+
+let admin;
+let manager;
+let hrAdmin;
+let employee;
+
+let adminToken;
+let managerToken;
+let hrAdminToken;
+let employeeToken;
 
 async function api(path, { method = 'GET', token, body } = {}) {
   const headers = {};
@@ -70,23 +76,47 @@ before(async () => {
   organizationId = result.organization.id;
   admin = result.admin;
 
+  manager = await createEmployeeWithUser(organizationId, {
+    email: `leave.manager.${stamp}@test.test`,
+    password: temporaryPassword,
+    employeeCode: 'LEV002',
+    fullName: 'Leave Test Manager',
+    managerId: admin.id,
+    roleName: 'manager',
+  });
+
+  hrAdmin = await createEmployeeWithUser(organizationId, {
+    email: `leave.hr.${stamp}@test.test`,
+    password: temporaryPassword,
+    employeeCode: 'LEV003',
+    fullName: 'Leave Test HR Admin',
+    managerId: admin.id,
+    roleName: 'hr_admin',
+  });
+
   employee = await createEmployeeWithUser(organizationId, {
     email: `leave.employee.${stamp}@test.test`,
     password: temporaryPassword,
     employeeCode: 'LEV001',
     fullName: 'Leave Test Employee',
-    managerId: admin.id,
+    managerId: manager.id,
   });
-
+  // Set permanent passwords for all test accounts.
   await changePassword(admin.userId, organizationId, temporaryPassword, permanentPassword);
+  await changePassword(manager.userId, organizationId, temporaryPassword, permanentPassword);
+  await changePassword(hrAdmin.userId, organizationId, temporaryPassword, permanentPassword);
   await changePassword(employee.userId, organizationId, temporaryPassword, permanentPassword);
 
+  // Start the test server before making API requests.
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
 
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 
+  // Log in all four organization roles.
   adminToken = await login(`leave.admin.${stamp}@test.test`);
+  managerToken = await login(`leave.manager.${stamp}@test.test`);
+  hrAdminToken = await login(`leave.hr.${stamp}@test.test`);
   employeeToken = await login(`leave.employee.${stamp}@test.test`);
 });
 
@@ -133,7 +163,7 @@ test('Leave routes reject requests without authentication', async () => {
   assert.equal(data.message, 'Access denied. No token provided.');
 });
 
-test('HR Admin can create a leave type', async () => {
+test('Org Admin can create a leave type', async () => {
   const { response, data } = await api('/api/leave/types', {
     method: 'POST',
     token: adminToken,
@@ -151,6 +181,22 @@ test('HR Admin can create a leave type', async () => {
   leaveTypeId = data.type.id;
 });
 
+test('HR Admin can create a leave type', async () => {
+  const { response, data } = await api('/api/leave/types', {
+    method: 'POST',
+    token: hrAdminToken,
+    body: {
+      name: 'Sick Leave',
+      daysPerYear: 5,
+      isPaid: true,
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(data.type.name, 'Sick Leave');
+  assert.equal(Number(data.type.daysPerYear), 5);
+});
+
 test('Employee can view leave types and their leave balance', async () => {
   const types = await api('/api/leave/types', {
     token: employeeToken,
@@ -164,10 +210,14 @@ test('Employee can view leave types and their leave balance', async () => {
   });
 
   assert.equal(balance.response.status, 200);
-  assert.equal(balance.data.count, 1);
-  assert.equal(Number(balance.data.balances[0].allocatedDays), 10);
-  assert.equal(Number(balance.data.balances[0].usedDays), 0);
-  assert.equal(Number(balance.data.balances[0].remainingDays), 10);
+  assert.equal(balance.data.count, 2);
+
+  const annualBalance = balance.data.balances.find((item) => item.leaveTypeId === leaveTypeId);
+
+  assert.ok(annualBalance, 'Annual Leave balance should exist');
+  assert.equal(Number(annualBalance.allocatedDays), 10);
+  assert.equal(Number(annualBalance.usedDays), 0);
+  assert.equal(Number(annualBalance.remainingDays), 10);
 });
 
 test('Employee can submit a leave request', async () => {
@@ -193,9 +243,132 @@ test('Employee can submit a leave request', async () => {
   leaveRequestId = data.request.id;
 });
 
-test('HR Admin can review and approve a pending leave request', async () => {
+test('CEO can review Manager and HR Admin leave requests only', async () => {
+  const year = new Date().getFullYear();
+
+  // Manager submits a personal leave request.
+  const managerSubmission = await api('/api/leave/requests', {
+    method: 'POST',
+    token: managerToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-20`,
+      endDate: `${year}-12-20`,
+      days: 1,
+      reason: 'Manager personal leave',
+    },
+  });
+
+  assert.equal(managerSubmission.response.status, 201);
+  const managerRequestId = managerSubmission.data.request.id;
+
+  // HR Admin submits a personal leave request.
+  const hrSubmission = await api('/api/leave/requests', {
+    method: 'POST',
+    token: hrAdminToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-21`,
+      endDate: `${year}-12-21`,
+      days: 1,
+      reason: 'HR personal leave',
+    },
+  });
+
+  assert.equal(hrSubmission.response.status, 201);
+  const hrRequestId = hrSubmission.data.request.id;
+
+  // CEO sees Manager and HR Admin requests, but not Employee requests.
   const pending = await api('/api/leave/requests/pending', {
     token: adminToken,
+  });
+
+  assert.equal(pending.response.status, 200);
+  assert.ok(pending.data.requests.some((request) => request.id === managerRequestId));
+  assert.ok(pending.data.requests.some((request) => request.id === hrRequestId));
+  assert.ok(!pending.data.requests.some((request) => request.id === leaveRequestId));
+
+  // Manager cannot review their own leave request.
+  const managerSelfReview = await api(`/api/leave/requests/${managerRequestId}/review`, {
+    method: 'PATCH',
+    token: managerToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(managerSelfReview.response.status, 403);
+
+  // Manager cannot review an HR Admin's leave request.
+  const managerHrReview = await api(`/api/leave/requests/${hrRequestId}/review`, {
+    method: 'PATCH',
+    token: managerToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(managerHrReview.response.status, 403);
+
+  // Manager's pending list must not include their own or HR Admin requests.
+  const managerPending = await api('/api/leave/requests/pending', {
+    token: managerToken,
+  });
+
+  assert.equal(managerPending.response.status, 200);
+  assert.ok(!managerPending.data.requests.some((request) => request.id === managerRequestId));
+  assert.ok(!managerPending.data.requests.some((request) => request.id === hrRequestId));
+  assert.ok(managerPending.data.requests.some((request) => request.id === leaveRequestId));
+
+  // CEO approves the Manager's request.
+  const managerReview = await api(`/api/leave/requests/${managerRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { decision: 'approved', note: 'Approved by CEO' },
+  });
+
+  assert.equal(managerReview.response.status, 200);
+  assert.equal(managerReview.data.request.status, 'approved');
+
+  // CEO approves the HR Admin's request.
+  const hrReview = await api(`/api/leave/requests/${hrRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { decision: 'approved', note: 'Approved by CEO' },
+  });
+
+  assert.equal(hrReview.response.status, 200);
+  assert.equal(hrReview.data.request.status, 'approved');
+});
+
+test('HR Admin cannot view or review pending leave requests', async () => {
+  const pending = await api('/api/leave/requests/pending', {
+    token: hrAdminToken,
+  });
+
+  assert.equal(pending.response.status, 403);
+
+  const reviewed = await api(`/api/leave/requests/${leaveRequestId}/review`, {
+    method: 'PATCH',
+    token: hrAdminToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(reviewed.response.status, 403);
+});
+
+test('Manager can approve a leave request from their direct-report Employee', async () => {
+  // CEO cannot approve an ordinary Employee's request.
+  const ceoReview = await api(`/api/leave/requests/${leaveRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: {
+      decision: 'approved',
+      note: 'This should not be allowed',
+    },
+  });
+
+  assert.equal(ceoReview.response.status, 403);
+
+  // Manager sees the Employee's request.
+  const pending = await api('/api/leave/requests/pending', {
+    token: managerToken,
   });
 
   assert.equal(pending.response.status, 200);
@@ -203,10 +376,10 @@ test('HR Admin can review and approve a pending leave request', async () => {
 
   const { response, data } = await api(`/api/leave/requests/${leaveRequestId}/review`, {
     method: 'PATCH',
-    token: adminToken,
+    token: managerToken,
     body: {
       decision: 'approved',
-      note: 'Approved by HR',
+      note: 'Approved by Manager',
     },
   });
 
@@ -254,7 +427,7 @@ test('Approval deducts leave balance and employee can cancel approved leave', as
   assert.equal(Number(afterCancellation.data.balances[0].remainingDays), 10);
 });
 
-test('HR Admin can reject a leave request and employee receives notification', async () => {
+test('Manager can reject a direct-report Employee leave request and employee receives notification', async () => {
   const year = new Date().getFullYear();
 
   const submitted = await api('/api/leave/requests', {
@@ -274,7 +447,7 @@ test('HR Admin can reject a leave request and employee receives notification', a
 
   const reviewed = await api(`/api/leave/requests/${rejectedLeaveRequestId}/review`, {
     method: 'PATCH',
-    token: adminToken,
+    token: managerToken,
     body: {
       decision: 'rejected',
       note: 'Insufficient staffing',
@@ -318,10 +491,10 @@ test('Leave API rejects cross-year leave requests', async () => {
   assert.match(data.message, /cross into another year/i);
 });
 
-test('HR Admin cannot submit an employee leave request', async () => {
+test('Org Admin can submit personal leave but cannot use the normal approval workflow', async () => {
   const year = new Date().getFullYear();
 
-  const { response } = await api('/api/leave/requests', {
+  const { response, data } = await api('/api/leave/requests', {
     method: 'POST',
     token: adminToken,
     body: {
@@ -332,5 +505,25 @@ test('HR Admin cannot submit an employee leave request', async () => {
     },
   });
 
-  assert.equal(response.status, 403);
+  assert.equal(response.status, 201);
+  assert.equal(data.request.status, 'pending');
+
+  const requestId = data.request.id;
+
+  // CEO should not see their own request in the review queue.
+  const pending = await api('/api/leave/requests/pending', {
+    token: adminToken,
+  });
+
+  assert.equal(pending.response.status, 200);
+  assert.ok(!pending.data.requests.some((request) => request.id === requestId));
+
+  // CEO cannot approve their own request.
+  const reviewed = await api(`/api/leave/requests/${requestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(reviewed.response.status, 403);
 });

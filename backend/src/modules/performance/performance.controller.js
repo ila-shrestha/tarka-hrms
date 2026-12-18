@@ -39,6 +39,7 @@ export const submitReview = handle((req) =>
   performanceService.submitPerformanceReview(
     req.user.organizationId,
     req.user.userId,
+    req.user.role,
     req.params.reviewId
   )
 );
@@ -60,7 +61,7 @@ export const getAssignedReviews = handle((req) =>
 );
 
 export const getOrganizationReviews = handle((req) =>
-  performanceService.getOrganizationReviews(req.user.organizationId)
+  performanceService.getOrganizationReviews(req.user.organizationId, req.user.role)
 );
 
 // Feedback

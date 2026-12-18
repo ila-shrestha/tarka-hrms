@@ -3,7 +3,7 @@ import { withTransaction } from '../../utils/transaction.js';
 import { createLeaveType } from '../leave/leave.queries.js';
 import { createEmployeeWithUser } from '../employees/employees.queries.js';
 
-// Register a new company: the organization, its first HR admin (login + employee profile)
+// Register a new company: the organization, its first Org Admin (login + employee profile)
 // and its leave types, all in one step.
 export function registerOrganization({
   name, email, adminEmail, adminPassword, adminFullName,
@@ -23,7 +23,7 @@ export function registerOrganization({
       {
         email: adminEmail,
         password: adminPassword,
-        roleName: 'hr_admin',
+        roleName: 'org_admin',
         employeeCode: adminEmployeeCode,
         fullName: adminFullName,
       },

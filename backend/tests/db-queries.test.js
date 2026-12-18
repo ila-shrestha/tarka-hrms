@@ -91,8 +91,8 @@ after(async () => {
   await pool.end();
 });
 
-test('registerOrganization creates organization, HR admin, leave types and balances', async () => {
-  assert.equal(adminA.role, 'hr_admin');
+test('registerOrganization creates organization, Org Admin, leave types and balances', async () => {
+  assert.equal(adminA.role, 'org_admin');
   assert.equal(adminA.employeeCode, 'ADM001');
   const types = await leave.listLeaveTypes(A);
   assert.deepEqual(
@@ -114,7 +114,7 @@ test('passwords are stored hashed and verify correctly', async () => {
   assert.ok(!(await verifyPassword('wrong-password', rows[0].password_hash)));
 });
 test('temporary password flow: login, change password, and login again', async () => {
-  // Newly created HR Admin and employee must change temporary passwords.
+  // Newly created Org Admin and employee must change temporary passwords.
   const { rows: adminRows } = await pool.query(
     'SELECT must_change_password FROM users WHERE id = $1',
     [adminA.userId]
@@ -351,11 +351,21 @@ test('leave: request, overlap, approve, balance, cancel', async () => {
   );
   assert.equal(mapDbError(overlap).status, 409);
 
-  const pending = await leave.listPendingLeaveRequests(A, { managerId: mgrA.id });
+  const pending = await leave.listPendingLeaveRequests(A, {
+    managerId: mgrA.id,
+    reviewerRole: 'manager',
+  });
   assert.equal(pending.length, 1);
   assert.equal(pending[0].employeeName, 'Worker One');
-  assert.equal((await leave.listPendingLeaveRequests(B)).length, 0);
-
+  assert.equal(
+    (
+      await leave.listPendingLeaveRequests(B, {
+        managerId: mgrA.id,
+        reviewerRole: 'manager',
+      })
+    ).length,
+    0
+  );
   const own = await dbError(leave.reviewLeaveRequest(A, request.id, w1.id, 'approved'));
   assert.equal(mapDbError(own).status, 400); // cannot approve own leave
   await assert.rejects(
@@ -530,7 +540,7 @@ test('review fixes: leave across years, deleting approved leave, manager role, e
   );
   assert.equal(
     mapDbError(badManager).message,
-    'The manager must have a login with the manager or hr_admin role'
+    'The manager must have a login with the manager, hr_admin or org_admin role'
   );
   const employeeAsManager = await dbError(
     employees.createEmployeeWithUser(A, {

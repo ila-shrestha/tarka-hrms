@@ -88,7 +88,7 @@ const handleError = (error) => {
   throw error;
 };
 
-export const createEmployee = async (organizationId, employeeData) => {
+const createAccount = async (organizationId, employeeData, roleName) => {
   try {
     const unsupportedFields = Object.keys(employeeData).filter(
       (field) => !ALLOWED_CREATE_FIELDS.includes(field)
@@ -103,12 +103,21 @@ export const createEmployee = async (organizationId, employeeData) => {
 
     return await employeeQueries.createEmployeeWithUser(organizationId, {
       ...employeeData,
-      roleName: 'employee',
+      roleName,
     });
   } catch (error) {
     handleError(error);
   }
 };
+
+export const createEmployee = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'employee');
+
+export const createManager = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'manager');
+
+export const createHrAdmin = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'hr_admin');
 
 export const getEmployees = async (organizationId, filters = {}) => {
   return employeeQueries.listEmployees(organizationId, filters);

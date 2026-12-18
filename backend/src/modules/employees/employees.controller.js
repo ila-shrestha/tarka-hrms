@@ -8,8 +8,8 @@ const sendError = (res, error) => {
   });
 };
 
-// HR Admin: create an employee account and profile.
-export const createEmployee = async (req, res) => {
+// Create an account with a role fixed by the backend service.
+const createAccount = (serviceMethod, accountLabel) => async (req, res) => {
   const data = req.body ?? {};
 
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -48,21 +48,26 @@ export const createEmployee = async (req, res) => {
   }
 
   try {
-    const employee = await employeeService.createEmployee(req.user.organizationId, {
+    const account = await serviceMethod(req.user.organizationId, {
       ...data,
       email: normalizedEmail,
       employeeCode: employeeCode.trim(),
       fullName: fullName.trim(),
     });
+
     return res.status(201).json({
-      message: 'Employee created successfully',
-      employee,
+      message: `${accountLabel} created successfully`,
+      employee: account,
       mustChangePassword: true,
     });
   } catch (error) {
     return sendError(res, error);
   }
 };
+
+export const createEmployee = createAccount(employeeService.createEmployee, 'Employee');
+export const createManager = createAccount(employeeService.createManager, 'Manager');
+export const createHrAdmin = createAccount(employeeService.createHrAdmin, 'HR Admin');
 
 const VALID_EMPLOYEE_STATUSES = ['active', 'on_leave', 'inactive'];
 

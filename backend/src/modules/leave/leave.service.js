@@ -201,23 +201,42 @@ export const cancelMyLeaveRequest = (organizationId, userId, requestId) =>
     return result;
   });
 
-// Manager sees direct reports; HR Admin sees the whole organization.
+// CEO sees Manager and HR Admin requests.
+// Managers see only direct-report Employee requests.
 export const getPendingLeaveRequests = (organizationId, userId, role) =>
   run(async () => {
-    if (role === 'hr_admin') {
-      return leaveQueries.listPendingLeaveRequests(organizationId);
+    if (!['org_admin', 'manager'].includes(role)) {
+      throw {
+        status: 403,
+        message: 'You are not allowed to view pending leave requests',
+      };
+    }
+
+    if (role === 'org_admin') {
+      return leaveQueries.listPendingLeaveRequests(organizationId, {
+        reviewerRole: role,
+      });
     }
 
     const manager = await getEmployee(organizationId, userId);
 
     return leaveQueries.listPendingLeaveRequests(organizationId, {
       managerId: manager.id,
+      reviewerRole: role,
     });
   });
 
-// Manager or HR Admin approves/rejects a request.
+// CEO approves Manager and HR Admin requests.
+// Managers approve only their direct-report Employee requests.
 export const reviewLeaveRequest = (organizationId, userId, role, requestId, { decision, note }) =>
   run(async () => {
+    if (!['org_admin', 'manager'].includes(role)) {
+      throw {
+        status: 403,
+        message: 'You are not allowed to review leave requests',
+      };
+    }
+
     const reviewer = await getEmployee(organizationId, userId);
     const id = validateRequestId(requestId);
 
@@ -241,29 +260,31 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       };
     }
 
-    // Managers may only review requests belonging to direct reports.
-    if (role === 'manager' && request.employeeId !== undefined) {
-      const directReports = await employeeQueries.listDirectReports(organizationId, reviewer.id);
+    // CEO can review only Manager and HR Admin requests.
+    if (role === 'org_admin' && !['manager', 'hr_admin'].includes(request.employeeRole)) {
+      throw {
+        status: 403,
+        message: 'You can only review leave requests from Managers and HR Admins',
+      };
+    }
 
-      const isDirectReport = directReports.some((employee) => employee.id === request.employeeId);
-
-      if (!isDirectReport) {
-        throw {
-          status: 403,
-          message: 'You can only review leave requests from your direct reports',
-        };
-      }
+    // Managers can review only their own direct-report Employees.
+    if (
+      role === 'manager' &&
+      (request.employeeRole !== 'employee' || request.employeeManagerId !== reviewer.id)
+    ) {
+      throw {
+        status: 403,
+        message: 'You can only review leave requests from your direct-report employees',
+      };
     }
 
     return withTransaction(async (client) => {
       if (decision === 'approved') {
         const year = Number(String(request.startDate).slice(0, 4));
 
-        // Ensure the balance row exists within this transaction.
         await leaveQueries.ensureLeaveBalances(organizationId, request.employeeId, year, client);
 
-        // Lock the balance row to prevent concurrent approvals
-        // from spending the same remaining leave days.
         const balance = await leaveQueries.getLeaveBalanceForUpdate(
           organizationId,
           request.employeeId,
@@ -296,7 +317,6 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
         };
       }
 
-      // Notify the employee within the same transaction.
       if (request.employeeUserId) {
         await notificationQueries.createNotification(
           organizationId,
