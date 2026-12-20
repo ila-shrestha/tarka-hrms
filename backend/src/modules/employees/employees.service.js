@@ -92,8 +92,6 @@ const handleError = (error) => {
 
 const createAccount = async (organizationId, employeeData, roleName) => {
   try {
-    const unsupp
-  try {
     const unsupportedFields = Object.keys(employeeData).filter(
       (field) => !ALLOWED_CREATE_FIELDS.includes(field)
     );
@@ -105,7 +103,7 @@ const createAccount = async (organizationId, employeeData, roleName) => {
       };
     }
 
-    if (!['employee', 'manager'].includes(roleName)) {
+    if (!['employee', 'manager', 'hr_admin'].includes(roleName)) {
       throw { status: 400, message: 'Unsupported role' };
     }
 

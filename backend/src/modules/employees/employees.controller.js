@@ -47,7 +47,8 @@ const createAccount = (serviceMethod, accountLabel) => async (req, res) => {
     });
   }
 
-  try {    const account = await serviceMethod(req.user.organizationId, {
+  try {
+    const account = await serviceMethod(req.user.organizationId, {
       ...data,
       email: normalizedEmail,
       employeeCode: employeeCode.trim(),
@@ -57,8 +58,6 @@ const createAccount = (serviceMethod, accountLabel) => async (req, res) => {
     return res.status(201).json({
       message: `${accountLabel} created successfully`,
       employee: account,
-      mustChangePassword: true,
-    });
       mustChangePassword: true,
     });
   } catch (error) {
