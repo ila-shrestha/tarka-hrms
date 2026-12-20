@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS roles (
 );
 
 INSERT INTO roles (name)
-VALUES ('hr_admin'), ('manager'), ('employee')
+VALUES ('org_admin'), ('hr_admin'), ('manager'), ('employee')
 ON CONFLICT (name) DO NOTHING;
 
 
@@ -136,10 +136,10 @@ BEGIN
         JOIN roles r ON r.id = u.role_id
         WHERE manager.id = NEW.manager_id
           AND manager.organization_id = NEW.organization_id
-          AND r.name IN ('manager', 'hr_admin')
+          AND r.name IN ('manager', 'hr_admin', 'org_admin')
     ) THEN
         RAISE EXCEPTION
-            'Assigned manager must have a linked login account with manager or hr_admin role in the same organization';
+            'Assigned manager must have a linked login account with manager, hr_admin or org_admin role in the same organization';
     END IF;
 
     RETURN NEW;
@@ -171,7 +171,7 @@ BEGIN
            FROM users u
            JOIN roles r ON r.id = u.role_id
            WHERE u.id = NEW.user_id
-             AND r.name IN ('manager', 'hr_admin')
+             AND r.name IN ('manager', 'hr_admin', 'org_admin')
        ) THEN
         RAISE EXCEPTION
             'Cannot remove or change a manager login account to an ineligible role while they have direct reports';
@@ -202,16 +202,16 @@ BEGIN
            JOIN roles old_role
              ON old_role.id = OLD.role_id
            WHERE manager.user_id = OLD.id
-             AND old_role.name IN ('manager', 'hr_admin')
+             AND old_role.name IN ('manager', 'hr_admin', 'org_admin')
        )
        AND NOT EXISTS (
            SELECT 1
            FROM roles new_role
            WHERE new_role.id = NEW.role_id
-             AND new_role.name IN ('manager', 'hr_admin')
+             AND new_role.name IN ('manager', 'hr_admin', 'org_admin')
        ) THEN
         RAISE EXCEPTION
-            'Cannot remove manager or hr_admin role while this user has direct reports';
+            'Cannot remove an eligible manager role while this user has direct reports';
     END IF;
 
     RETURN NEW;

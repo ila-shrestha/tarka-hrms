@@ -90,8 +90,9 @@ const handleError = (error) => {
   throw error;
 };
 
-// roleName is chosen by the route (employee or manager), never by the request body.
-export const createEmployee = async (organizationId, employeeData, roleName = 'employee') => {
+const createAccount = async (organizationId, employeeData, roleName) => {
+  try {
+    const unsupp
   try {
     const unsupportedFields = Object.keys(employeeData).filter(
       (field) => !ALLOWED_CREATE_FIELDS.includes(field)
@@ -116,6 +117,15 @@ export const createEmployee = async (organizationId, employeeData, roleName = 'e
     handleError(error);
   }
 };
+
+export const createEmployee = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'employee');
+
+export const createManager = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'manager');
+
+export const createHrAdmin = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'hr_admin');
 
 export const getEmployees = async (organizationId, filters = {}) => {
   return employeeQueries.listEmployees(organizationId, filters);

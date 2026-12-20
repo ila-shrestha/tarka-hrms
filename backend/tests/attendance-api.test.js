@@ -254,7 +254,7 @@ test('Attendance history rejects invalid filters', async () => {
   assert.equal(invalidRange.response.status, 400);
 });
 
-test('HR Admin can access their own attendance endpoints', async () => {
+test('HR Admin can access their own attendance state', async () => {
   const { response, data } = await api('/api/attendance/state', {
     token: adminToken,
   });

@@ -117,9 +117,14 @@ const validateReviewTarget = async (orgId, reviewer, role, employeeId) => {
   return target;
 };
 
-// Manager or HR Admin saves a draft review.
+// Org Admin and HR Admin can review any active employee.
+// Managers can review only their direct reports.
 export const savePerformanceReview = (orgId, userId, role, data) =>
   run(async () => {
+    if (!['org_admin', 'hr_admin', 'manager'].includes(role)) {
+      fail(403, 'You are not authorized to create performance reviews');
+    }
+
     const cycleId = validateId(data.cycleId, 'review cycle ID');
     const employeeId = validateId(data.employeeId, 'employee ID');
 
@@ -173,7 +178,7 @@ export const savePerformanceReview = (orgId, userId, role, data) =>
 
 // Reviewer submits a saved draft.
 // Reviewer submits a saved draft and notifies the reviewed employee.
-export const submitPerformanceReview = (orgId, userId, reviewId) =>
+export const submitPerformanceReview = (orgId, userId, role, reviewId) =>
   run(async () => {
     const id = validateId(reviewId, 'review ID');
     const reviewer = await getEmployee(orgId, userId);
@@ -188,6 +193,11 @@ export const submitPerformanceReview = (orgId, userId, reviewId) =>
       fail(403, 'You can only submit reviews assigned to you');
     }
 
+    if (!['org_admin', 'hr_admin', 'manager'].includes(role)) {
+      fail(403, 'You are not authorized to submit performance reviews');
+    }
+
+    await validateReviewTarget(orgId, reviewer, role, review.employeeId);
     if (review.status !== 'draft') {
       fail(409, 'Only draft reviews can be submitted');
     }
@@ -272,8 +282,14 @@ export const getAssignedReviews = (orgId, userId) =>
   });
 
 // HR Admin views all organization reviews.
-export const getOrganizationReviews = (orgId) =>
-  run(() => performanceQueries.listAllReviews(orgId));
+export const getOrganizationReviews = (orgId, role) =>
+  run(() => {
+    if (!['org_admin', 'hr_admin'].includes(role)) {
+      fail(403, 'You are not authorized to view organization-wide reviews');
+    }
+
+    return performanceQueries.listAllReviews(orgId);
+  });
 
 // Employees and managers can send feedback to another active employee.
 export const sendFeedback = (orgId, userId, data) =>

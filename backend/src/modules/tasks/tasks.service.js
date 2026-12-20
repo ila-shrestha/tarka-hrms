@@ -190,7 +190,7 @@ export const getMyTasks = (orgId, userId, filters = {}) =>
 // Managers see progress for tasks assigned to their direct reports.
 export const getTaskProgress = (orgId, userId, role) =>
   run(async () => {
-    if (role === 'hr_admin') {
+    if (role === 'org_admin' || role === 'hr_admin') {
       return taskQueries.listTaskProgress(orgId);
     }
 
@@ -326,6 +326,10 @@ export const getAssignmentStatusHistory = (orgId, assignmentId, userId, role) =>
 
     if (role === 'manager' && assignment.assigneeManagerId !== employee.id) {
       fail(403, 'You cannot view this task history');
+    }
+
+    if (!['org_admin', 'hr_admin', 'manager', 'employee'].includes(role)) {
+      fail(403, 'You are not authorized to view this task history');
     }
 
     return taskQueries.getAssignmentHistory(orgId, assignmentId);
