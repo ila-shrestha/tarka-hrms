@@ -1,44 +1,44 @@
 "use client";
 
-import { useRouter, usePathname } from "next/navigation";
-import { CalendarDays, CalendarCheck2, ChartNoAxesCombined, ChevronDown, Clock3, LayoutDashboard, ListChecks, LogOut, UserRound, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, CalendarDays, CalendarCheck2, ChartNoAxesCombined, ChevronDown, Clock3, LayoutDashboard, ListChecks, LogOut, UserRound, UsersRound } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import WorkspaceSwitcher from "./WorkspaceSwitcher";
 
 export default function ManagerSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const linkClass = (href: string) => `hr-nav-link${pathname === href ? " is-active" : ""}`;
-
+  const linkClass = (href: string) => "hr-nav-link" + (pathname === href || pathname.startsWith(href + "/") ? " is-active" : "");
   function logout() {
     sessionStorage.removeItem("token");
     sessionStorage.removeItem("user");
     router.replace("/");
   }
-
   return (
-    <aside className="manager-sidebar hr-sidebar" aria-label="Manager workspace navigation">
-      <a href="/manager/dashboard" className="manager-brand hr-brand"><span className="manager-brand-mark hr-brand-mark">k<span>·</span></span><strong>Karyomi</strong></a>
+    <aside className="hr-sidebar" aria-label="Manager workspace navigation">
+      <Link href="/manager/dashboard" onClick={onNavigate} className="hr-brand"><span className="hr-brand-mark">s<span>·</span></span><span className="hr-brand-name">synergy</span></Link>
       <WorkspaceSwitcher />
       <div className="hr-sidebar-divider" />
-      <nav className="manager-nav hr-nav" aria-label="Manager navigation">
-        <a href="/manager/dashboard" onClick={onNavigate} className={linkClass("/manager/dashboard")}><LayoutDashboard size={16}/><span className="hr-nav-label">Dashboard</span></a>
-        <a href="/employee/profile" onClick={onNavigate} className={linkClass("/employee/profile")}><UserRound size={16}/><span className="hr-nav-label">My Profile</span></a>
+      <nav className="hr-nav" aria-label="Manager navigation">
+        <Link href="/manager/dashboard" onClick={onNavigate} className={linkClass("/manager/dashboard")}><LayoutDashboard size={16}/><span className="hr-nav-label">Dashboard</span></Link>
+        <Link href="/manager/profile" onClick={onNavigate} className={linkClass("/manager/profile")}><UserRound size={16}/><span className="hr-nav-label">My Profile</span></Link>
         <Collapsible defaultOpen className="hr-nav-group">
-          <CollapsibleTrigger className="hr-nav-group-trigger"><span>My Workspace</span><ChevronDown size={15} aria-hidden="true"/></CollapsibleTrigger>
+          <CollapsibleTrigger className="hr-nav-group-trigger"><span>My Workspace</span><ChevronDown size={15}/></CollapsibleTrigger>
           <CollapsibleContent className="hr-nav-subgroup">
-            <a href="/employee/attendance" onClick={onNavigate} className={linkClass("/employee/attendance")}><CalendarCheck2 size={15}/><span className="hr-nav-label">My Attendance</span></a>
-            <a href="/employee/daily-log" onClick={onNavigate} className={linkClass("/employee/daily-log")}><Clock3 size={15}/><span className="hr-nav-label">My Work Log</span></a>
-            <a href="/employee/tasks" onClick={onNavigate} className={linkClass("/employee/tasks")}><ListChecks size={15}/><span className="hr-nav-label">My Tasks &amp; Time Tracking</span></a>
-            <a href="/employee/dashboard#weekly-analytics" onClick={onNavigate} className="hr-nav-link"><ChartNoAxesCombined size={15}/><span className="hr-nav-label">My Weekly Plan &amp; Reports</span></a>
-            <a href="/employee/leave" onClick={onNavigate} className={linkClass("/employee/leave")}><CalendarDays size={15}/><span className="hr-nav-label">My Leave &amp; Balance</span></a>
+            <Link href="/manager/workspace/attendance" onClick={onNavigate} className={linkClass("/manager/workspace/attendance")}><CalendarCheck2 size={15}/><span>My Attendance</span></Link>
+            <Link href="/manager/workspace/work-log" onClick={onNavigate} className={linkClass("/manager/workspace/work-log")}><Clock3 size={15}/><span>My Work Log</span></Link>
+            <Link href="/manager/workspace/tasks" onClick={onNavigate} className={linkClass("/manager/workspace/tasks")}><ListChecks size={15}/><span>My Tasks &amp; Time Tracking</span></Link>
+            <Link href="/manager/workspace/leave" onClick={onNavigate} className={linkClass("/manager/workspace/leave")}><CalendarDays size={15}/><span>My Leave &amp; Balance</span></Link>
           </CollapsibleContent>
         </Collapsible>
-        <a href="/manager/dashboard#manager-team" onClick={onNavigate} className="hr-nav-link"><UsersRound size={16}/><span className="hr-nav-label">My Team</span></a>
-        <a href="/manager/dashboard#manager-leave" onClick={onNavigate} className="hr-nav-link"><CalendarDays size={16}/><span className="hr-nav-label">Leave Approvals</span></a>
-        <a href="/manager/dashboard#manager-hours" onClick={onNavigate} className="hr-nav-link"><ChartNoAxesCombined size={16}/><span className="hr-nav-label">Team Reports</span></a>
+        <Link href="/manager/team" onClick={onNavigate} className={linkClass("/manager/team")}><UsersRound size={16}/><span>My Team</span></Link>
+        <Link href="/manager/attendance" onClick={onNavigate} className={linkClass("/manager/attendance")}><CalendarCheck2 size={16}/><span>Team Attendance</span></Link>
+        <Link href="/manager/leave" onClick={onNavigate} className={linkClass("/manager/leave")}><CalendarDays size={16}/><span>Leave Management</span></Link>
+        <Link href="/manager/tasks" onClick={onNavigate} className={linkClass("/manager/tasks")}><ChartNoAxesCombined size={16}/><span>Team Tasks</span></Link>
+        <Link href="/manager/notifications" onClick={onNavigate} className={linkClass("/manager/notifications")}><Bell size={16}/><span>Notifications</span></Link>
       </nav>
-      <div className="hr-sidebar-bottom"><span className="hr-presence-dot"/>Manager workspace<button type="button" className="hr-logout-button" onClick={logout}><LogOut size={15}/><span>Logout</span></button></div>
+      <div className="hr-sidebar-bottom"><span className="hr-presence-dot"/> Manager workspace<button type="button" className="hr-logout-button" onClick={logout}><LogOut size={15}/>Logout</button></div>
     </aside>
   );
 }

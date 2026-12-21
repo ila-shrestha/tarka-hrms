@@ -1,0 +1,26 @@
+.manager-shell .manager-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+.manager-shell .manager-stat-link { color: inherit; text-decoration: none; }
+.manager-shell .manager-stat { height: 100%; }
+.manager-shell .manager-panel-content { padding: 0 18px 18px; }
+.manager-shell .manager-record-list { display: grid; }
+.manager-shell .manager-record, .manager-shell .manager-summary-list > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #edf0e9; color: #4e6754; font-size: 12px; }
+.manager-shell .manager-record:last-child, .manager-shell .manager-summary-list > div:last-child { border-bottom: 0; }
+.manager-shell .manager-record { text-decoration: none; flex-wrap: wrap; }
+.manager-shell .manager-record > div:first-child { display: grid; gap: 4px; }
+.manager-shell .manager-record small { color: #788980; font-size: 11px; }
+.manager-shell a.manager-record:hover, .manager-shell .manager-text-link { color: #228a72; }
+.manager-shell .manager-text-link { display: inline-block; margin-top: 10px; font-size: 12px; }
+.manager-shell .manager-summary-list { display: grid; }
+.manager-shell .manager-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.manager-shell .manager-panel-content .manager-actions, .manager-shell .manager-filters, .manager-shell .manager-state { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.manager-shell .manager-filters, .manager-shell .manager-actions { margin-bottom: 10px; }
+.manager-shell .manager-filters label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.manager-shell .manager-filters input, .manager-shell .manager-filters select { border: 1px solid #dce5da; border-radius: 7px; padding: 6px 8px; background: white; color: #30473a; font: inherit; }
+.manager-shell .manager-state { padding: 12px 0; }
+.manager-shell .manager-state .manager-skeleton { width: 100%; }
+.manager-shell .manager-content-grid > .ui-card, .manager-shell .manager-detail-grid > .ui-card { min-width: 0; }
+.manager-shell .hr-dashboard-page > .ui-card + .ui-card { margin-top: 14px; }
+@media (max-width: 650px) {
+  .manager-shell .manager-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manager-shell .manager-detail-grid { grid-template-columns: 1fr; }
+}
