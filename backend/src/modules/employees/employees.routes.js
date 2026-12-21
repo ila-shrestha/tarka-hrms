@@ -2,6 +2,7 @@ import express from 'express';
 
 import {
   createEmployee,
+  createManager,
   getEmployees,
   getEmployee,
   getMyProfile,
@@ -24,6 +25,9 @@ router.use(authenticateToken, requirePasswordChangeComplete);
 
 // HR Admin: create an employee account.
 router.post('/', authorizeRoles('hr_admin'), createEmployee);
+
+// HR Admin: create a manager account (role is fixed by this route).
+router.post('/managers', authorizeRoles('hr_admin'), createManager);
 
 // Any authenticated role: view own profile.
 router.get('/me', authorizeRoles('hr_admin', 'manager', 'employee'), getMyProfile);

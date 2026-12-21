@@ -20,7 +20,10 @@ export function mapDbError(error) {
   const message = error.message || '';
 
   // Duplicate email (case-insensitive, across organizations)
-  if (error.code === '23505' && constraint === 'idx_users_email_lower') {
+  if (
+    error.code === '23505' &&
+    ['idx_users_email_lower', 'users_email_key'].includes(constraint)
+  ) {
     return { status: 409, message: 'This email is already registered' };
   }
 

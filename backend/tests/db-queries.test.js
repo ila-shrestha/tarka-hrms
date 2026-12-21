@@ -1,3 +1,4 @@
+
 // Tests for database query functions.
 // They create uniquely named temporary organizations in the dedicated test database.
 // Run from the backend folder: npm run test:db
@@ -113,6 +114,7 @@ test('passwords are stored hashed and verify correctly', async () => {
   assert.ok(await verifyPassword('Password@123', rows[0].password_hash));
   assert.ok(!(await verifyPassword('wrong-password', rows[0].password_hash)));
 });
+
 test('temporary password flow: login, change password, and login again', async () => {
   // Newly created HR Admin and employee must change temporary passwords.
   const { rows: adminRows } = await pool.query(
@@ -172,7 +174,7 @@ test('duplicate email gives a clean 409 message', async () => {
     employees.createEmployeeWithUser(A, {
       email: `W1${stamp}@TEST.test`,
       password: 'Password@123',
-      employeeCode: 'W9',
+      employeeCode: `W9${stamp}`,
       fullName: 'Dup',
     })
   );
