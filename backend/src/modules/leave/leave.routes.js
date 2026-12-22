@@ -1,4 +1,3 @@
-
 import express from 'express';
 
 import {
@@ -20,10 +19,13 @@ import {
 } from '../../middlewares/auth.middleware.js';
 
 import { authorizeRoles } from '../../middlewares/authorize-roles.js';
+import officeAnnouncementRoutes from './office-announcements.routes.js';
 
 const router = express.Router();
 
 router.use(authenticateToken, requirePasswordChangeComplete);
+
+router.use('/announcements', officeAnnouncementRoutes);
 
 const ALL_ORG_ROLES = ['org_admin', 'hr_admin', 'manager', 'employee'];
 const LEAVE_REVIEW_ROLES = ['org_admin', 'manager'];
