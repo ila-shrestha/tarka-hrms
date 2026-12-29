@@ -14,48 +14,77 @@ export async function getAttendanceState(orgId, employeeId, db = pool) {
   return { state: row.breakId ? 'on_break' : 'working', ...row };
 }
 
-// START WORK. Throws a unique-violation error (23505) if a session is already open.
-export function startSession(orgId, employeeId, db = pool) {
+// START WORK. Every new session must belong to an employee workday.
+export function startSession(orgId, employeeId, workdayId, db = pool) {
   return one(
-    `INSERT INTO work_sessions (organization_id, employee_id) VALUES ($1, $2) RETURNING *`,
-    [orgId, employeeId],
+    `INSERT INTO work_sessions (
+       organization_id,
+       employee_id,
+       workday_id
+     )
+     VALUES ($1, $2, $3)
+     RETURNING *`,
+    [orgId, employeeId, workdayId],
     db
   );
 }
 
-// PAUSE. Returns null if there is no open session. Throws 23505 if already on a break.
+// PAUSE. Returns the break and its associated workday.
 export function startBreak(orgId, employeeId, db = pool) {
   return one(
     `INSERT INTO session_breaks (organization_id, work_session_id)
-     SELECT $1, s.id FROM work_sessions s
-      WHERE s.organization_id = $1 AND s.employee_id = $2 AND s.ended_at IS NULL
-     RETURNING *`,
+     SELECT $1, s.id
+       FROM work_sessions s
+      WHERE s.organization_id = $1
+        AND s.employee_id = $2
+        AND s.ended_at IS NULL
+     RETURNING
+       *,
+       (
+         SELECT workday_id
+           FROM work_sessions
+          WHERE id = session_breaks.work_session_id
+       ) AS workday_id`,
     [orgId, employeeId],
     db
   );
 }
 
-// RESUME. Returns null if the employee is not on a break.
+// RESUME. Returns the break and its associated workday.
 export function endBreak(orgId, employeeId, db = pool) {
   return one(
-    `UPDATE session_breaks SET ended_at = NOW()
-      WHERE organization_id = $1 AND ended_at IS NULL
+    `UPDATE session_breaks
+        SET ended_at = NOW()
+      WHERE organization_id = $1
+        AND ended_at IS NULL
         AND work_session_id IN (
-              SELECT id FROM work_sessions
-               WHERE organization_id = $1 AND employee_id = $2 AND ended_at IS NULL)
-      RETURNING *`,
+          SELECT id
+            FROM work_sessions
+           WHERE organization_id = $1
+             AND employee_id = $2
+             AND ended_at IS NULL
+        )
+     RETURNING
+       *,
+       (
+         SELECT workday_id
+           FROM work_sessions
+          WHERE id = session_breaks.work_session_id
+       ) AS workday_id`,
     [orgId, employeeId],
     db
   );
 }
 
 // END WORK. The database closes an open break at the same moment (trigger).
-// Returns null if the employee has no open session.
 export function endSession(orgId, employeeId, db = pool) {
   return one(
-    `UPDATE work_sessions SET ended_at = NOW()
-      WHERE organization_id = $1 AND employee_id = $2 AND ended_at IS NULL
-      RETURNING *`,
+    `UPDATE work_sessions
+        SET ended_at = NOW()
+      WHERE organization_id = $1
+        AND employee_id = $2
+        AND ended_at IS NULL
+     RETURNING *`,
     [orgId, employeeId],
     db
   );

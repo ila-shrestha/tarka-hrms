@@ -228,6 +228,10 @@ test('Employee can submit a leave request', async () => {
       startDate: `${year}-12-01`,
       endDate: `${year}-12-02`,
       days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-01`, days: 1 },
+        { date: `${year}-12-02`, days: 1 },
+      ],
       reason: 'Personal work',
     },
   });
@@ -248,10 +252,14 @@ test('CEO can review Manager and HR Admin leave requests only', async () => {
     token: managerToken,
     body: {
       leaveTypeId,
-      startDate: `${year}-12-20`,
-      endDate: `${year}-12-20`,
-      days: 1,
-      reason: 'Manager personal leave',
+      startDate: `${year}-12-01`,
+      endDate: `${year}-12-02`,
+      days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-01`, days: 1 },
+        { date: `${year}-12-02`, days: 1 },
+      ],
+      reason: 'Personal work',
     },
   });
 
@@ -263,10 +271,14 @@ test('CEO can review Manager and HR Admin leave requests only', async () => {
     token: hrAdminToken,
     body: {
       leaveTypeId,
-      startDate: `${year}-12-21`,
-      endDate: `${year}-12-21`,
-      days: 1,
-      reason: 'HR personal leave',
+      startDate: `${year}-12-01`,
+      endDate: `${year}-12-02`,
+      days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-01`, days: 1 },
+        { date: `${year}-12-02`, days: 1 },
+      ],
+      reason: 'Personal work',
     },
   });
 
@@ -425,6 +437,10 @@ test('Manager can reject a direct-report Employee leave request and employee rec
       startDate: `${year}-12-10`,
       endDate: `${year}-12-11`,
       days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-10`, days: 1 },
+        { date: `${year}-12-11`, days: 1 },
+      ],
       reason: 'Personal work',
     },
   });
@@ -489,6 +505,7 @@ test('Manager can submit and view their own leave request', async () => {
       startDate: `${year}-12-15`,
       endDate: `${year}-12-15`,
       days: 1,
+      dailyAllocations: [{ date: `${year}-12-15`, days: 1 }],
       reason: 'Manager personal leave',
     },
   });
@@ -516,6 +533,7 @@ test('Org Admin can submit personal leave but cannot use the normal approval wor
       startDate: `${year}-12-10`,
       endDate: `${year}-12-10`,
       days: 1,
+      dailyAllocations: [{ date: `${year}-12-10`, days: 1 }],
       reason: 'Personal work',
     },
   });
@@ -538,6 +556,41 @@ test('Org Admin can submit personal leave but cannot use the normal approval wor
   });
 
   assert.equal(selfReview.response.status, 403);
+});
+
+test('Employee can submit a leave request with a half-day allocation', async () => {
+  const year = new Date().getFullYear();
+
+  const { response, data } = await api('/api/leave/requests', {
+    method: 'POST',
+    token: employeeToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-05`,
+      endDate: `${year}-12-06`,
+      days: 1.5,
+      dailyAllocations: [
+        { date: `${year}-12-05`, days: 0.5 },
+        { date: `${year}-12-06`, days: 1 },
+      ],
+      reason: 'Half-day leave test',
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(Number(data.request.days), 1.5);
+
+  const allocations = await pool.query(
+    `SELECT leave_date, days
+       FROM leave_day_allocations
+      WHERE leave_request_id = $1
+      ORDER BY leave_date`,
+    [data.request.id]
+  );
+
+  assert.equal(allocations.rows.length, 2);
+  assert.equal(Number(allocations.rows[0].days), 0.5);
+  assert.equal(Number(allocations.rows[1].days), 1);
 });
 
 test('Org Admin and HR Admin can view and filter organization-wide leave requests', async () => {
