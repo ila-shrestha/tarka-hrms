@@ -134,6 +134,24 @@ export function createLeaveRequest(
   );
 }
 
+export function createLeaveDayAllocations(
+  orgId,
+  employeeId,
+  leaveRequestId,
+  dailyAllocations,
+  db = pool
+) {
+  return db.query(
+    `INSERT INTO leave_day_allocations
+       (organization_id, employee_id, leave_request_id, leave_date, days)
+     SELECT $1, $2, $3, allocation.date::date, allocation.days
+     FROM jsonb_to_recordset($4::jsonb)
+       AS allocation(date text, days numeric)
+     RETURNING *`,
+    [orgId, employeeId, leaveRequestId, JSON.stringify(dailyAllocations)]
+  );
+}
+
 // Approve or reject a PENDING request. Returns null if it is not pending (or not found).
 // Approving updates the balance automatically inside the database.
 export function reviewLeaveRequest(orgId, requestId, reviewerId, decision, note = null, db = pool) {
@@ -175,26 +193,56 @@ export function listLeaveRequestsForEmployee(orgId, employeeId, { status } = {},
   );
 }
 
-// Requests waiting for a decision. Pass managerId to see only that manager's direct reports.
-export function listPendingLeaveRequests(orgId, { managerId } = {}, db = pool) {
+// CEO sees Manager and HR Admin requests.
+// Managers see only direct-report Employee requests.
+export function listPendingLeaveRequests(
+  orgId,
+  { managerId = null, reviewerRole } = {},
+  db = pool
+) {
   return many(
     `SELECT r.*, lt.name AS leave_type, e.full_name AS employee_name
        FROM leave_requests r
-       JOIN employees e ON e.id = r.employee_id AND e.organization_id = r.organization_id
-       JOIN leave_types lt ON lt.id = r.leave_type_id AND lt.organization_id = r.organization_id
-      WHERE r.organization_id = $1 AND r.status = 'pending'
-        AND ($2::int IS NULL OR e.manager_id = $2)
+       JOIN employees e
+         ON e.id = r.employee_id
+        AND e.organization_id = r.organization_id
+       JOIN users u
+         ON u.id = e.user_id
+        AND u.organization_id = e.organization_id
+       JOIN roles role
+         ON role.id = u.role_id
+       JOIN leave_types lt
+         ON lt.id = r.leave_type_id
+        AND lt.organization_id = r.organization_id
+      WHERE r.organization_id = $1
+        AND r.status = 'pending'
+        AND (
+          (
+            $2::text = 'org_admin'
+            AND role.name IN ('manager', 'hr_admin')
+          )
+          OR (
+            $2::text = 'manager'
+            AND e.manager_id = $3
+            AND role.name = 'employee'
+          )
+        )
       ORDER BY r.start_date`,
-    [orgId, managerId ?? null],
+    [orgId, reviewerRole, managerId],
     db
   );
 }
 
 // Find one leave request inside the current organization,
-// including the linked user account that should receive notifications.
+// including employee role and reporting manager for approval authorization.
 export function getLeaveRequestById(orgId, requestId, db = pool) {
   return one(
-    `SELECT r.*, lt.name AS leave_type, e.user_id AS employee_user_id
+    `SELECT
+        r.*,
+        lt.name AS leave_type,
+        e.user_id AS employee_user_id,
+        e.manager_id AS employee_manager_id,
+        role.name AS employee_role
        FROM leave_requests r
        JOIN leave_types lt
          ON lt.id = r.leave_type_id
@@ -202,6 +250,11 @@ export function getLeaveRequestById(orgId, requestId, db = pool) {
        JOIN employees e
          ON e.id = r.employee_id
         AND e.organization_id = r.organization_id
+       JOIN users u
+         ON u.id = e.user_id
+        AND u.organization_id = e.organization_id
+       JOIN roles role
+         ON role.id = u.role_id
       WHERE r.organization_id = $1
         AND r.id = $2`,
     [orgId, requestId],

@@ -1,4 +1,3 @@
-
 import * as managerQueries from './manager.queries.js';
 import * as employeeQueries from '../employees/employees.queries.js';
 import * as attendanceQueries from '../attendance/attendance.queries.js';
@@ -21,8 +20,7 @@ const isValidDate = (value) => {
   const date = new Date(`${value}T00:00:00Z`);
 
   // Rejects impossible dates such as 2026-02-30 or 2026-13-45.
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value;
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
 // The logged-in manager's own employee profile.
@@ -80,26 +78,24 @@ const validateDateRange = ({ from, to }) => {
 export const getDashboard = async (orgId, userId) => {
   const manager = await getManager(orgId, userId);
 
-  const [team, live, pendingLeave, onLeaveToday, tasks, unread] =
-    await Promise.all([
-      managerQueries.countTeamByStatus(orgId, manager.id),
-      managerQueries.listTeamLiveAttendance(orgId, manager.id),
-      leaveQueries.listPendingLeaveRequests(orgId, {
-        managerId: manager.id,
-      }),
-      managerQueries.listTeamLeaveRequests(orgId, manager.id, {
-        status: 'approved',
-        activeToday: true,
-      }),
-      managerQueries.listTeamTaskAssignments(orgId, manager.id),
-      notificationQueries.getUnreadCount(orgId, userId),
-    ]);
+  const [team, live, pendingLeave, onLeaveToday, tasks, unread] = await Promise.all([
+    managerQueries.countTeamByStatus(orgId, manager.id),
+    managerQueries.listTeamLiveAttendance(orgId, manager.id),
+    leaveQueries.listPendingLeaveRequests(orgId, {
+      managerId: manager.id,
+      reviewerRole: 'manager',
+    }),
+    managerQueries.listTeamLeaveRequests(orgId, manager.id, {
+      status: 'approved',
+      activeToday: true,
+    }),
+    managerQueries.listTeamTaskAssignments(orgId, manager.id),
+    notificationQueries.getUnreadCount(orgId, userId),
+  ]);
 
-  const countState = (state) =>
-    live.filter((member) => member.state === state).length;
+  const countState = (state) => live.filter((member) => member.state === state).length;
 
-  const countTasks = (status) =>
-    tasks.filter((task) => task.status === status).length;
+  const countTasks = (status) => tasks.filter((task) => task.status === status).length;
 
   return {
     manager: {
@@ -119,9 +115,7 @@ export const getDashboard = async (orgId, userId) => {
     },
     leave: {
       pendingRequests: pendingLeave.length,
-      onLeaveToday: new Set(
-        onLeaveToday.map((request) => request.employee_id)
-      ).size,
+      onLeaveToday: new Set(onLeaveToday.map((request) => request.employee_id)).size,
     },
     tasks: {
       todo: countTasks('todo'),
@@ -141,16 +135,15 @@ export const getTeamMemberDetail = async (orgId, userId, employeeId) => {
   const member = await getTeamMember(orgId, manager, employeeId);
   const year = new Date().getFullYear();
 
-  const [attendance, taskSummary, leaveBalances, recentLeave] =
-    await Promise.all([
-      attendanceQueries.getAttendanceState(orgId, member.id),
-      reportsQueries.taskCompletionByEmployee(orgId, [member.id]),
-      reportsQueries.leaveUsage(orgId, {
-        year,
-        employeeIds: [member.id],
-      }),
-      leaveQueries.listLeaveRequestsForEmployee(orgId, member.id),
-    ]);
+  const [attendance, taskSummary, leaveBalances, recentLeave] = await Promise.all([
+    attendanceQueries.getAttendanceState(orgId, member.id),
+    reportsQueries.taskCompletionByEmployee(orgId, [member.id]),
+    reportsQueries.leaveUsage(orgId, {
+      year,
+      employeeIds: [member.id],
+    }),
+    leaveQueries.listLeaveRequestsForEmployee(orgId, member.id),
+  ]);
 
   return {
     employee: member,
@@ -178,11 +171,7 @@ export const getTeamLiveAttendance = async (orgId, userId, { date } = {}) => {
   }
 
   const manager = await getManager(orgId, userId);
-  const members = await managerQueries.listTeamLiveAttendance(
-    orgId,
-    manager.id,
-    date ?? null
-  );
+  const members = await managerQueries.listTeamLiveAttendance(orgId, manager.id, date ?? null);
 
   return {
     date: date ?? (await managerQueries.getToday()),
@@ -195,11 +184,7 @@ export const getTeamLiveAttendance = async (orgId, userId, { date } = {}) => {
   };
 };
 
-export const getTeamAttendanceHistory = async (
-  orgId,
-  userId,
-  filters = {}
-) => {
+export const getTeamAttendanceHistory = async (orgId, userId, filters = {}) => {
   validateDateRange(filters);
 
   let limit = 100;
@@ -221,9 +206,7 @@ export const getTeamAttendanceHistory = async (
 
   // "to" is inclusive for the caller, so query up to the start of the following day.
   const toExclusive = filters.to
-    ? new Date(
-        new Date(`${filters.to}T00:00:00Z`).getTime() + 86400000
-      ).toISOString().slice(0, 10)
+    ? new Date(new Date(`${filters.to}T00:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10)
     : null;
 
   return managerQueries.listTeamSessions(orgId, manager.id, {
@@ -234,12 +217,7 @@ export const getTeamAttendanceHistory = async (
   });
 };
 
-export const getMemberAttendanceHistory = (
-  orgId,
-  userId,
-  employeeId,
-  filters = {}
-) =>
+export const getMemberAttendanceHistory = (orgId, userId, employeeId, filters = {}) =>
   getTeamAttendanceHistory(orgId, userId, {
     ...filters,
     employeeId,
@@ -248,15 +226,8 @@ export const getMemberAttendanceHistory = (
 // ---------------------------------------------------------------------------
 // Leave
 // ---------------------------------------------------------------------------
-export const getTeamLeaveRequests = async (
-  orgId,
-  userId,
-  filters = {}
-) => {
-  if (
-    filters.status !== undefined &&
-    !LEAVE_STATUSES.includes(filters.status)
-  ) {
+export const getTeamLeaveRequests = async (orgId, userId, filters = {}) => {
+  if (filters.status !== undefined && !LEAVE_STATUSES.includes(filters.status)) {
     fail(400, 'status must be pending, approved, rejected, or cancelled');
   }
 
@@ -278,20 +249,10 @@ export const getTeamLeaveRequests = async (
   });
 };
 
-export const getTeamLeaveBalances = async (
-  orgId,
-  userId,
-  { year } = {}
-) => {
-  const parsedYear = year === undefined
-    ? new Date().getFullYear()
-    : Number(year);
+export const getTeamLeaveBalances = async (orgId, userId, { year } = {}) => {
+  const parsedYear = year === undefined ? new Date().getFullYear() : Number(year);
 
-  if (
-    !Number.isInteger(parsedYear) ||
-    parsedYear < 2000 ||
-    parsedYear > 2100
-  ) {
+  if (!Number.isInteger(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
     fail(400, 'year must be a valid year');
   }
 
@@ -313,10 +274,7 @@ export const getTeamLeaveBalances = async (
 // Tasks
 // ---------------------------------------------------------------------------
 export const getTeamTasks = async (orgId, userId, filters = {}) => {
-  if (
-    filters.status !== undefined &&
-    !TASK_STATUSES.includes(filters.status)
-  ) {
+  if (filters.status !== undefined && !TASK_STATUSES.includes(filters.status)) {
     fail(400, 'status must be todo, in_progress, or done');
   }
 

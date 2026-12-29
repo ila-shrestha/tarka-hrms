@@ -90,8 +90,7 @@ const handleError = (error) => {
   throw error;
 };
 
-// roleName is chosen by the route (employee or manager), never by the request body.
-export const createEmployee = async (organizationId, employeeData, roleName = 'employee') => {
+const createAccount = async (organizationId, employeeData, roleName) => {
   try {
     const unsupportedFields = Object.keys(employeeData).filter(
       (field) => !ALLOWED_CREATE_FIELDS.includes(field)
@@ -104,7 +103,7 @@ export const createEmployee = async (organizationId, employeeData, roleName = 'e
       };
     }
 
-    if (!['employee', 'manager'].includes(roleName)) {
+    if (!['employee', 'manager', 'hr_admin'].includes(roleName)) {
       throw { status: 400, message: 'Unsupported role' };
     }
 
@@ -116,6 +115,15 @@ export const createEmployee = async (organizationId, employeeData, roleName = 'e
     handleError(error);
   }
 };
+
+export const createEmployee = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'employee');
+
+export const createManager = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'manager');
+
+export const createHrAdmin = (organizationId, employeeData) =>
+  createAccount(organizationId, employeeData, 'hr_admin');
 
 export const getEmployees = async (organizationId, filters = {}) => {
   return employeeQueries.listEmployees(organizationId, filters);

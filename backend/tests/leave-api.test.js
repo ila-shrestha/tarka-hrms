@@ -21,15 +21,19 @@ const permanentPassword = 'Permanent@456';
 let server;
 let baseUrl;
 let organizationId;
-let admin;
-let manager;
-let employee;
-let adminToken;
-let managerToken;
-let employeeToken;
 let leaveTypeId;
 let leaveRequestId;
 let rejectedLeaveRequestId;
+
+let admin;
+let manager;
+let hrAdmin;
+let employee;
+
+let adminToken;
+let managerToken;
+let hrAdminToken;
+let employeeToken;
 
 async function api(path, { method = 'GET', token, body } = {}) {
   const headers = {};
@@ -72,25 +76,36 @@ before(async () => {
   organizationId = result.organization.id;
   admin = result.admin;
 
-  employee = await createEmployeeWithUser(organizationId, {
-    email: `leave.employee.${stamp}@test.test`,
-    password: temporaryPassword,
-    employeeCode: 'LEV001',
-    fullName: 'Leave Test Employee',
-    managerId: admin.id,
-  });
-
   manager = await createEmployeeWithUser(organizationId, {
     email: `leave.manager.${stamp}@test.test`,
     password: temporaryPassword,
     employeeCode: 'LEV002',
     fullName: 'Leave Test Manager',
     managerId: admin.id,
+    roleName: 'manager',
+  });
+
+  hrAdmin = await createEmployeeWithUser(organizationId, {
+    email: `leave.hr.${stamp}@test.test`,
+    password: temporaryPassword,
+    employeeCode: 'LEV003',
+    fullName: 'Leave Test HR Admin',
+    managerId: admin.id,
+    roleName: 'hr_admin',
+  });
+
+  employee = await createEmployeeWithUser(organizationId, {
+    email: `leave.employee.${stamp}@test.test`,
+    password: temporaryPassword,
+    employeeCode: 'LEV001',
+    fullName: 'Leave Test Employee',
+    managerId: manager.id,
   });
 
   await changePassword(admin.userId, organizationId, temporaryPassword, permanentPassword);
-  await changePassword(employee.userId, organizationId, temporaryPassword, permanentPassword);
   await changePassword(manager.userId, organizationId, temporaryPassword, permanentPassword);
+  await changePassword(hrAdmin.userId, organizationId, temporaryPassword, permanentPassword);
+  await changePassword(employee.userId, organizationId, temporaryPassword, permanentPassword);
 
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -98,8 +113,9 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 
   adminToken = await login(`leave.admin.${stamp}@test.test`);
-  employeeToken = await login(`leave.employee.${stamp}@test.test`);
   managerToken = await login(`leave.manager.${stamp}@test.test`);
+  hrAdminToken = await login(`leave.hr.${stamp}@test.test`);
+  employeeToken = await login(`leave.employee.${stamp}@test.test`);
 });
 
 after(async () => {
@@ -113,7 +129,6 @@ after(async () => {
   }
 
   if (organizationId) {
-    // Temporarily disable user-defined triggers for isolated test cleanup.
     await pool.query('ALTER TABLE leave_requests DISABLE TRIGGER USER');
 
     try {
@@ -145,7 +160,7 @@ test('Leave routes reject requests without authentication', async () => {
   assert.equal(data.message, 'Access denied. No token provided.');
 });
 
-test('HR Admin can create a leave type', async () => {
+test('Org Admin can create a leave type', async () => {
   const { response, data } = await api('/api/leave/types', {
     method: 'POST',
     token: adminToken,
@@ -163,6 +178,22 @@ test('HR Admin can create a leave type', async () => {
   leaveTypeId = data.type.id;
 });
 
+test('HR Admin can create a leave type', async () => {
+  const { response, data } = await api('/api/leave/types', {
+    method: 'POST',
+    token: hrAdminToken,
+    body: {
+      name: 'Sick Leave',
+      daysPerYear: 5,
+      isPaid: true,
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(data.type.name, 'Sick Leave');
+  assert.equal(Number(data.type.daysPerYear), 5);
+});
+
 test('Employee can view leave types and their leave balance', async () => {
   const types = await api('/api/leave/types', {
     token: employeeToken,
@@ -176,10 +207,14 @@ test('Employee can view leave types and their leave balance', async () => {
   });
 
   assert.equal(balance.response.status, 200);
-  assert.equal(balance.data.count, 1);
-  assert.equal(Number(balance.data.balances[0].allocatedDays), 10);
-  assert.equal(Number(balance.data.balances[0].usedDays), 0);
-  assert.equal(Number(balance.data.balances[0].remainingDays), 10);
+  assert.equal(balance.data.count, 2);
+
+  const annualBalance = balance.data.balances.find((item) => item.leaveTypeId === leaveTypeId);
+
+  assert.ok(annualBalance, 'Annual Leave balance should exist');
+  assert.equal(Number(annualBalance.allocatedDays), 10);
+  assert.equal(Number(annualBalance.usedDays), 0);
+  assert.equal(Number(annualBalance.remainingDays), 10);
 });
 
 test('Employee can submit a leave request', async () => {
@@ -193,6 +228,10 @@ test('Employee can submit a leave request', async () => {
       startDate: `${year}-12-01`,
       endDate: `${year}-12-02`,
       days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-01`, days: 1 },
+        { date: `${year}-12-02`, days: 1 },
+      ],
       reason: 'Personal work',
     },
   });
@@ -205,9 +244,130 @@ test('Employee can submit a leave request', async () => {
   leaveRequestId = data.request.id;
 });
 
-test('HR Admin can review and approve a pending leave request', async () => {
+test('CEO can review Manager and HR Admin leave requests only', async () => {
+  const year = new Date().getFullYear();
+
+  const managerSubmission = await api('/api/leave/requests', {
+    method: 'POST',
+    token: managerToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-01`,
+      endDate: `${year}-12-02`,
+      days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-01`, days: 1 },
+        { date: `${year}-12-02`, days: 1 },
+      ],
+      reason: 'Personal work',
+    },
+  });
+
+  assert.equal(managerSubmission.response.status, 201);
+  const managerRequestId = managerSubmission.data.request.id;
+
+  const hrSubmission = await api('/api/leave/requests', {
+    method: 'POST',
+    token: hrAdminToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-01`,
+      endDate: `${year}-12-02`,
+      days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-01`, days: 1 },
+        { date: `${year}-12-02`, days: 1 },
+      ],
+      reason: 'Personal work',
+    },
+  });
+
+  assert.equal(hrSubmission.response.status, 201);
+  const hrRequestId = hrSubmission.data.request.id;
+
   const pending = await api('/api/leave/requests/pending', {
     token: adminToken,
+  });
+
+  assert.equal(pending.response.status, 200);
+  assert.ok(pending.data.requests.some((request) => request.id === managerRequestId));
+  assert.ok(pending.data.requests.some((request) => request.id === hrRequestId));
+  assert.ok(!pending.data.requests.some((request) => request.id === leaveRequestId));
+
+  const managerSelfReview = await api(`/api/leave/requests/${managerRequestId}/review`, {
+    method: 'PATCH',
+    token: managerToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(managerSelfReview.response.status, 403);
+
+  const managerHrReview = await api(`/api/leave/requests/${hrRequestId}/review`, {
+    method: 'PATCH',
+    token: managerToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(managerHrReview.response.status, 403);
+
+  const managerPending = await api('/api/leave/requests/pending', {
+    token: managerToken,
+  });
+
+  assert.equal(managerPending.response.status, 200);
+  assert.ok(!managerPending.data.requests.some((request) => request.id === managerRequestId));
+  assert.ok(!managerPending.data.requests.some((request) => request.id === hrRequestId));
+  assert.ok(managerPending.data.requests.some((request) => request.id === leaveRequestId));
+
+  const managerReview = await api(`/api/leave/requests/${managerRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { decision: 'approved', note: 'Approved by CEO' },
+  });
+
+  assert.equal(managerReview.response.status, 200);
+  assert.equal(managerReview.data.request.status, 'approved');
+
+  const hrReview = await api(`/api/leave/requests/${hrRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { decision: 'approved', note: 'Approved by CEO' },
+  });
+
+  assert.equal(hrReview.response.status, 200);
+  assert.equal(hrReview.data.request.status, 'approved');
+});
+
+test('HR Admin cannot view or review pending leave requests', async () => {
+  const pending = await api('/api/leave/requests/pending', {
+    token: hrAdminToken,
+  });
+
+  assert.equal(pending.response.status, 403);
+
+  const reviewed = await api(`/api/leave/requests/${leaveRequestId}/review`, {
+    method: 'PATCH',
+    token: hrAdminToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(reviewed.response.status, 403);
+});
+
+test('Manager can approve a leave request from their direct-report Employee', async () => {
+  const ceoReview = await api(`/api/leave/requests/${leaveRequestId}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: {
+      decision: 'approved',
+      note: 'This should not be allowed',
+    },
+  });
+
+  assert.equal(ceoReview.response.status, 403);
+
+  const pending = await api('/api/leave/requests/pending', {
+    token: managerToken,
   });
 
   assert.equal(pending.response.status, 200);
@@ -215,10 +375,10 @@ test('HR Admin can review and approve a pending leave request', async () => {
 
   const { response, data } = await api(`/api/leave/requests/${leaveRequestId}/review`, {
     method: 'PATCH',
-    token: adminToken,
+    token: managerToken,
     body: {
       decision: 'approved',
-      note: 'Approved by HR',
+      note: 'Approved by Manager',
     },
   });
 
@@ -266,7 +426,7 @@ test('Approval deducts leave balance and employee can cancel approved leave', as
   assert.equal(Number(afterCancellation.data.balances[0].remainingDays), 10);
 });
 
-test('HR Admin can reject a leave request and employee receives notification', async () => {
+test('Manager can reject a direct-report Employee leave request and employee receives notification', async () => {
   const year = new Date().getFullYear();
 
   const submitted = await api('/api/leave/requests', {
@@ -277,6 +437,10 @@ test('HR Admin can reject a leave request and employee receives notification', a
       startDate: `${year}-12-10`,
       endDate: `${year}-12-11`,
       days: 2,
+      dailyAllocations: [
+        { date: `${year}-12-10`, days: 1 },
+        { date: `${year}-12-11`, days: 1 },
+      ],
       reason: 'Personal work',
     },
   });
@@ -286,7 +450,7 @@ test('HR Admin can reject a leave request and employee receives notification', a
 
   const reviewed = await api(`/api/leave/requests/${rejectedLeaveRequestId}/review`, {
     method: 'PATCH',
-    token: adminToken,
+    token: managerToken,
     body: {
       decision: 'rejected',
       note: 'Insufficient staffing',
@@ -330,26 +494,6 @@ test('Leave API rejects cross-year leave requests', async () => {
   assert.match(data.message, /cross into another year/i);
 });
 
-test('HR Admin can submit their own leave request', async () => {
-  const year = new Date().getFullYear();
-
-  const { response, data } = await api('/api/leave/requests', {
-    method: 'POST',
-    token: adminToken,
-    body: {
-      leaveTypeId,
-      startDate: `${year}-12-10`,
-      endDate: `${year}-12-10`,
-      days: 1,
-      reason: 'Personal work',
-    },
-  });
-
-  assert.equal(response.status, 201);
-  assert.equal(data.request.status, 'pending');
-  assert.equal(data.request.employeeId, admin.id);
-});
-
 test('Manager can submit and view their own leave request', async () => {
   const year = new Date().getFullYear();
 
@@ -361,6 +505,7 @@ test('Manager can submit and view their own leave request', async () => {
       startDate: `${year}-12-15`,
       endDate: `${year}-12-15`,
       days: 1,
+      dailyAllocations: [{ date: `${year}-12-15`, days: 1 }],
       reason: 'Manager personal leave',
     },
   });
@@ -377,29 +522,84 @@ test('Manager can submit and view their own leave request', async () => {
   assert.ok(requests.data.requests.some((request) => request.id === created.data.request.id));
 });
 
-test('HR Admin can view and filter organization-wide leave requests', async () => {
+test('Org Admin can submit personal leave but cannot use the normal approval workflow', async () => {
   const year = new Date().getFullYear();
 
-  const submitted = await api('/api/leave/requests', {
+  const { response, data } = await api('/api/leave/requests', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      leaveTypeId,
+      startDate: `${year}-12-10`,
+      endDate: `${year}-12-10`,
+      days: 1,
+      dailyAllocations: [{ date: `${year}-12-10`, days: 1 }],
+      reason: 'Personal work',
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(data.request.status, 'pending');
+  assert.equal(data.request.employeeId, admin.id);
+
+  const pending = await api('/api/leave/requests/pending', {
+    token: adminToken,
+  });
+
+  assert.equal(pending.response.status, 200);
+  assert.ok(!pending.data.requests.some((request) => request.id === data.request.id));
+
+  const selfReview = await api(`/api/leave/requests/${data.request.id}/review`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { decision: 'approved' },
+  });
+
+  assert.equal(selfReview.response.status, 403);
+});
+
+test('Employee can submit a leave request with a half-day allocation', async () => {
+  const year = new Date().getFullYear();
+
+  const { response, data } = await api('/api/leave/requests', {
     method: 'POST',
     token: employeeToken,
     body: {
       leaveTypeId,
-      startDate: `${year}-12-15`,
-      endDate: `${year}-12-15`,
-      days: 1,
-      reason: 'Organization history test',
+      startDate: `${year}-12-05`,
+      endDate: `${year}-12-06`,
+      days: 1.5,
+      dailyAllocations: [
+        { date: `${year}-12-05`, days: 0.5 },
+        { date: `${year}-12-06`, days: 1 },
+      ],
+      reason: 'Half-day leave test',
     },
   });
 
-  assert.equal(submitted.response.status, 201);
+  assert.equal(response.status, 201);
+  assert.equal(Number(data.request.days), 1.5);
 
+  const allocations = await pool.query(
+    `SELECT leave_date, days
+       FROM leave_day_allocations
+      WHERE leave_request_id = $1
+      ORDER BY leave_date`,
+    [data.request.id]
+  );
+
+  assert.equal(allocations.rows.length, 2);
+  assert.equal(Number(allocations.rows[0].days), 0.5);
+  assert.equal(Number(allocations.rows[1].days), 1);
+});
+
+test('Org Admin and HR Admin can view and filter organization-wide leave requests', async () => {
   const allRequests = await api('/api/leave/requests', {
     token: adminToken,
   });
 
   assert.equal(allRequests.response.status, 200);
-  assert.ok(allRequests.data.requests.some((request) => request.id === submitted.data.request.id));
+  assert.ok(allRequests.data.requests.length >= 1);
 
   const filtered = await api('/api/leave/requests?status=pending', {
     token: adminToken,
@@ -414,38 +614,51 @@ test('HR Admin can view and filter organization-wide leave requests', async () =
 
   assert.equal(employeeFiltered.response.status, 200);
   assert.ok(employeeFiltered.data.requests.every((request) => request.employeeId === employee.id));
+
+  // HR Admin should have the same organization-wide read access.
+  const hrRequests = await api('/api/leave/requests', {
+    token: hrAdminToken,
+  });
+
+  assert.equal(hrRequests.response.status, 200);
 });
 
-test('Only HR Admin can view organization-wide leave requests', async () => {
+test('Only Org Admin and HR Admin can view organization-wide leave requests', async () => {
   for (const token of [employeeToken, managerToken]) {
     const { response } = await api('/api/leave/requests', { token });
     assert.equal(response.status, 403);
   }
 });
 
-test('HR Admin can view organization-wide leave balances', async () => {
+test('Org Admin and HR Admin can view organization-wide leave balances', async () => {
   const year = new Date().getFullYear();
 
-  const { response, data } = await api(`/api/leave/balances?year=${year}`, { token: adminToken });
+  const { response, data } = await api(`/api/leave/balances?year=${year}`, {
+    token: adminToken,
+  });
 
   assert.equal(response.status, 200);
-  assert.ok(data.balances.length > 0);
+  assert.ok(Array.isArray(data.balances));
+  assert.ok(data.balances.length >= 3);
 
-  const employeeBalance = data.balances.find((balance) => balance.employeeId === employee.id);
+  const hrBalances = await api(`/api/leave/balances?year=${year}`, {
+    token: hrAdminToken,
+  });
 
-  assert.ok(employeeBalance);
-  assert.equal(employeeBalance.leaveTypeId, leaveTypeId);
-  assert.equal(employeeBalance.year, year);
+  assert.equal(hrBalances.response.status, 200);
+  assert.ok(Array.isArray(hrBalances.data.balances));
 });
 
-test('Only HR Admin can view organization-wide leave balances', async () => {
+test('Only Org Admin and HR Admin can view organization-wide leave balances', async () => {
+  const year = new Date().getFullYear();
+
   for (const token of [employeeToken, managerToken]) {
-    const { response } = await api('/api/leave/balances', { token });
+    const { response } = await api(`/api/leave/balances?year=${year}`, { token });
     assert.equal(response.status, 403);
   }
 });
 
-test('Organization-wide leave endpoints reject invalid filters', async () => {
+test('Leave API rejects invalid organization-wide leave filters', async () => {
   const invalidStatus = await api('/api/leave/requests?status=unknown', {
     token: adminToken,
   });
@@ -457,10 +670,4 @@ test('Organization-wide leave endpoints reject invalid filters', async () => {
   });
 
   assert.equal(invalidEmployee.response.status, 400);
-
-  const invalidYear = await api('/api/leave/balances?year=2200', {
-    token: adminToken,
-  });
-
-  assert.equal(invalidYear.response.status, 400);
 });

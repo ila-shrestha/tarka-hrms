@@ -1,8 +1,10 @@
+
 import express from 'express';
 
 import {
   createEmployee,
   createManager,
+  createHrAdmin,
   getEmployees,
   getEmployee,
   getMyProfile,
@@ -23,26 +25,36 @@ const router = express.Router();
 // All employee routes require authentication and a completed password change.
 router.use(authenticateToken, requirePasswordChangeComplete);
 
-// HR Admin: create an employee account.
-router.post('/', authorizeRoles('hr_admin'), createEmployee);
+// Org Admin and HR Admin can create employees.
+router.post('/', authorizeRoles('org_admin', 'hr_admin'), createEmployee);
 
-// HR Admin: create a manager account (role is fixed by this route).
-router.post('/managers', authorizeRoles('hr_admin'), createManager);
+// Org Admin and HR Admin can create managers.
+router.post('/managers', authorizeRoles('org_admin', 'hr_admin'), createManager);
 
-// Any authenticated role: view own profile.
-router.get('/me', authorizeRoles('hr_admin', 'manager', 'employee'), getMyProfile);
+// Only Org Admin can create additional HR Admins.
+router.post('/hr-admins', authorizeRoles('org_admin'), createHrAdmin);
 
-// Manager: view only direct reports.
+// All organization roles can view their own employee profile.
+router.get(
+  '/me',
+  authorizeRoles('org_admin', 'hr_admin', 'manager', 'employee'),
+  getMyProfile
+);
+
+// Managers can view their direct reports.
 router.get('/team', authorizeRoles('manager'), getMyTeam);
 
-// HR Admin: view all employees.
-router.get('/', authorizeRoles('hr_admin'), getEmployees);
+// Org Admin and HR Admin can view and manage employees in their organization.
+router.get('/', authorizeRoles('org_admin', 'hr_admin'), getEmployees);
+router.get('/:id', authorizeRoles('org_admin', 'hr_admin'), getEmployee);
+router.patch('/:id', authorizeRoles('org_admin', 'hr_admin'), updateEmployee);
+router.delete('/:id', authorizeRoles('org_admin', 'hr_admin'), deactivateEmployee);
 
-// HR Admin: view, update, or deactivate one employee.
-router.get('/:id', authorizeRoles('hr_admin'), getEmployee);
-router.patch('/:id', authorizeRoles('hr_admin'), updateEmployee);
-router.delete('/:id', authorizeRoles('hr_admin'), deactivateEmployee);
-// HR Admin: reset an employee's password.
-router.post('/:id/reset-password', authorizeRoles('hr_admin'), resetEmployeePassword);
+// HR Admin and Org Admin can reset employee passwords.
+router.post(
+  '/:id/reset-password',
+  authorizeRoles('org_admin', 'hr_admin'),
+  resetEmployeePassword
+);
 
 export default router;

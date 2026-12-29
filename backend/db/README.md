@@ -4,13 +4,13 @@ PostgreSQL database for the HRMS. Everything here builds the whole database from
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `schema.sql` | **The one file that builds all tables, views and triggers.** Safe to run again. Each day added a section at the bottom. |
-| `seed.sql` | Fictional demo company with 5 people. **Development only.** Safe to run again. |
+| File                                    | What it is                                                                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema.sql`                            | **The one file that builds all tables, views and triggers.** Safe to run again. Each day added a section at the bottom.                        |
+| `seed.sql`                              | Fictional demo company with 5 people. **Development only.** Safe to run again.                                                                 |
 | `day1_checks.sql` ... `day5_checks.sql` | Tests that try to break the rules. Every line must say PASS. They leave no data behind. `day5_checks.sql` covers the fixes after Ila's review. |
-| `DATA_DICTIONARY.md` | Every table and view, column by column. |
-| `../tests/db-queries.test.js` | Tests for the Node query functions in `src/modules/*/*.queries.js`. |
+| `DATA_DICTIONARY.md`                    | Every table and view, column by column.                                                                                                        |
+| `../tests/db-queries.test.js`           | Tests for the Node query functions in `src/modules/*/*.queries.js`.                                                                            |
 
 ## Build a database from scratch (pgAdmin)
 
@@ -24,13 +24,13 @@ PostgreSQL database for the HRMS. Everything here builds the whole database from
 
 All use the password `Password@123`.
 
-| Email | Role |
-|---|---|
-| anita@tarkademo.test | hr_admin |
-| bikash@tarkademo.test | manager |
+| Email                  | Role     |
+| ---------------------- | -------- |
+| anita@tarkademo.test   | hr_admin |
+| bikash@tarkademo.test  | manager  |
 | chandra@tarkademo.test | employee |
-| deepa@tarkademo.test | employee |
-| eshan@tarkademo.test | employee |
+| deepa@tarkademo.test   | employee |
+| eshan@tarkademo.test   | employee |
 
 ## Test the Node query functions
 
@@ -72,7 +72,7 @@ Even a bug in an API can not break these:
 - Ending a work session closes any open break at the same moment, and a break must sit inside its session.
 - A leave request stays inside one calendar year. A leave that crosses New Year is sent as two requests.
 - An approved leave request can not be deleted. Cancel it, which gives the days back.
-- A manager must have a login with the `manager` or `hr_admin` role.
+- A manager must have a login with the `manager`, `hr_admin` or `org_admin` role.
 - One email is one account across the whole system, ignoring capital letters.
 
 ## What the API still has to decide

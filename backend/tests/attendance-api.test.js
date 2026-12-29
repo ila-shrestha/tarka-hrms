@@ -149,6 +149,37 @@ test('Employee can complete the full attendance lifecycle', async () => {
   assert.equal(started.response.status, 201);
   assert.ok(started.data.session.id);
 
+  // Verify the session is assigned to an employee workday.
+  const sessionResult = await pool.query(
+    `SELECT
+       ws.id,
+       ws.workday_id,
+       ew.id AS employee_workday_id,
+       ew.cutoff_at,
+       ew.hours_rule_mode_snapshot,
+       ew.status,
+       ew.status_reason,
+       ew.needs_manager_review
+     FROM work_sessions ws
+     JOIN employee_workdays ew
+       ON ew.id = ws.workday_id
+     WHERE ws.id = $1
+       AND ws.organization_id = $2`,
+    [started.data.session.id, organizationId]
+  );
+
+  assert.equal(sessionResult.rows.length, 1);
+
+  const workday = sessionResult.rows[0];
+
+  assert.ok(workday.workday_id);
+  assert.equal(workday.employee_workday_id, workday.workday_id);
+  assert.equal(workday.hours_rule_mode_snapshot, 'off');
+  assert.equal(workday.cutoff_at, null);
+  assert.equal(workday.status, null);
+  assert.equal(workday.status_reason, null);
+  assert.equal(workday.needs_manager_review, false);
+
   // Starting work again must be rejected.
   const duplicateStart = await api('/api/attendance/start', {
     method: 'POST',
@@ -254,7 +285,7 @@ test('Attendance history rejects invalid filters', async () => {
   assert.equal(invalidRange.response.status, 400);
 });
 
-test('HR Admin can access their own attendance endpoints', async () => {
+test('HR Admin can access their own attendance state', async () => {
   const { response, data } = await api('/api/attendance/state', {
     token: adminToken,
   });

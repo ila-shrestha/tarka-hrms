@@ -21,8 +21,8 @@ const router = express.Router();
 // All attendance endpoints require a valid login and completed password change.
 router.use(authenticateToken, requirePasswordChangeComplete);
 
-// All staff roles can manage and view their own attendance.
-router.use(authorizeRoles('hr_admin', 'manager', 'employee'));
+// All organization roles can manage and view their own attendance.
+router.use(authorizeRoles('org_admin', 'hr_admin', 'manager', 'employee'));
 
 router.get('/state', getAttendanceState);
 router.post('/start', startWork);

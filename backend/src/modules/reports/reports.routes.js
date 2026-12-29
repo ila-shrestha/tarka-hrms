@@ -18,19 +18,19 @@ import {
 const router = Router();
 
 router.use(authenticateToken, requirePasswordChangeComplete);
-// HR Admin only
-router.get('/headcount', authorizeRoles('hr_admin'), getHeadcountReport);
+
+// Org Admin and HR Admin: organization-wide reports.
+router.get('/headcount', authorizeRoles('org_admin', 'hr_admin'), getHeadcountReport);
+
+// HR Admin attendance report.
 router.get('/attendance', authorizeRoles('hr_admin'), getAttendanceSummary);
 
-router.get('/ratings', authorizeRoles('hr_admin'), getRatingReport);
+router.get('/ratings', authorizeRoles('org_admin', 'hr_admin'), getRatingReport);
 
-// HR Admin and Manager
-router.get('/hours', authorizeRoles('hr_admin', 'manager'), getMonthlyHoursReport);
-
-router.get('/leaves', authorizeRoles('hr_admin', 'manager'), getLeaveUsageReport);
-
-router.get('/tasks', authorizeRoles('hr_admin', 'manager'), getTaskCompletionReport);
-
-router.get('/performance', authorizeRoles('hr_admin', 'manager'), getPerformanceReport);
+// Org Admin, HR Admin and Manager: operational reports.
+router.get('/hours', authorizeRoles('org_admin', 'hr_admin', 'manager'), getMonthlyHoursReport);
+router.get('/leaves', authorizeRoles('org_admin', 'hr_admin', 'manager'), getLeaveUsageReport);
+router.get('/tasks', authorizeRoles('org_admin', 'hr_admin', 'manager'), getTaskCompletionReport);
+router.get('/performance', authorizeRoles('org_admin', 'hr_admin', 'manager'), getPerformanceReport);
 
 export default router;

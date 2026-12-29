@@ -9,37 +9,43 @@ import {
 const router = Router();
 
 router.use(authenticateToken, requirePasswordChangeComplete);
-// Review cycles
-router.get('/cycles', controller.getCycles);
-router.post('/cycles', authorizeRoles('hr_admin'), controller.createCycle);
-router.patch('/cycles/:cycleId/status', authorizeRoles('hr_admin'), controller.changeCycleStatus);
 
-// Performance reviews
-router.post('/reviews', authorizeRoles('manager', 'hr_admin'), controller.saveReview);
+const ALL_ORG_ROLES = ['org_admin', 'hr_admin', 'manager', 'employee'];
+const ADMIN_ROLES = ['org_admin', 'hr_admin'];
+const REVIEW_MANAGEMENT_ROLES = ['org_admin', 'hr_admin', 'manager'];
+
+// Review cycles.
+router.get('/cycles', authorizeRoles(...ALL_ORG_ROLES), controller.getCycles);
+router.post('/cycles', authorizeRoles(...ADMIN_ROLES), controller.createCycle);
+router.patch('/cycles/:cycleId/status', authorizeRoles(...ADMIN_ROLES), controller.changeCycleStatus);
+
+// Performance reviews.
+router.post('/reviews', authorizeRoles(...REVIEW_MANAGEMENT_ROLES), controller.saveReview);
+
 router.post(
   '/reviews/:reviewId/submit',
-  authorizeRoles('manager', 'hr_admin'),
+  authorizeRoles(...REVIEW_MANAGEMENT_ROLES),
   controller.submitReview
 );
+
 router.patch(
   '/reviews/:reviewId/acknowledge',
-  authorizeRoles('employee'),
+  authorizeRoles(...ALL_ORG_ROLES),
   controller.acknowledgeReview
 );
-router.get('/reviews/me', controller.getMyReviews);
+
+router.get('/reviews/me', authorizeRoles(...ALL_ORG_ROLES), controller.getMyReviews);
+
 router.get(
   '/reviews/assigned',
-  authorizeRoles('manager', 'hr_admin'),
+  authorizeRoles(...REVIEW_MANAGEMENT_ROLES),
   controller.getAssignedReviews
 );
-router.get('/reviews/organization', authorizeRoles('hr_admin'), controller.getOrganizationReviews);
 
-// Feedback
-router.post(
-  '/feedback',
-  authorizeRoles('employee', 'manager', 'hr_admin'),
-  controller.sendFeedback
-);
-router.get('/feedback/me', controller.getMyFeedback);
+router.get('/reviews/organization', authorizeRoles(...ADMIN_ROLES), controller.getOrganizationReviews);
+
+// Feedback.
+router.post('/feedback', authorizeRoles(...ALL_ORG_ROLES), controller.sendFeedback);
+router.get('/feedback/me', authorizeRoles(...ALL_ORG_ROLES), controller.getMyFeedback);
 
 export default router;

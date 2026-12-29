@@ -87,7 +87,7 @@ export const getMyLeaveBalance = (organizationId, userId, requestedYear) =>
     return leaveQueries.ensureLeaveBalances(organizationId, employee.id, year);
   });
 
-// Employee submits a leave request.
+// Employee submits a leave request with explicit daily allocations.
 export const submitLeaveRequest = (organizationId, userId, data) =>
   run(async () => {
     const employee = await getEmployee(organizationId, userId);
@@ -96,32 +96,29 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
     const days = Number(data.days);
     const startDate = data.startDate;
     const endDate = data.endDate;
+    const dailyAllocations = data.dailyAllocations;
     const reason = data.reason == null ? null : String(data.reason).trim();
 
     if (!Number.isInteger(leaveTypeId) || leaveTypeId <= 0) {
       throw { status: 400, message: 'A valid leaveTypeId is required' };
     }
 
-    if (
-      typeof startDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-      Number.isNaN(Date.parse(`${startDate}T00:00:00Z`))
-    ) {
-      throw {
-        status: 400,
-        message: 'startDate must use YYYY-MM-DD format',
-      };
+    const isValidDate = (value) => {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+      }
+
+      const date = new Date(`${value}T00:00:00.000Z`);
+
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+
+    if (!isValidDate(startDate)) {
+      throw { status: 400, message: 'startDate must use a valid YYYY-MM-DD date' };
     }
 
-    if (
-      typeof endDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
-      Number.isNaN(Date.parse(`${endDate}T00:00:00Z`))
-    ) {
-      throw {
-        status: 400,
-        message: 'endDate must use YYYY-MM-DD format',
-      };
+    if (!isValidDate(endDate)) {
+      throw { status: 400, message: 'endDate must use a valid YYYY-MM-DD date' };
     }
 
     if (endDate < startDate) {
@@ -142,30 +139,104 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
       };
     }
 
-    const year = Number(startDate.slice(0, 4));
-
-    const balances = await leaveQueries.ensureLeaveBalances(organizationId, employee.id, year);
-
-    const balance = balances.find((item) => item.leaveTypeId === leaveTypeId);
-
-    if (!balance) {
-      throw { status: 404, message: 'Leave type or balance not found' };
-    }
-
-    if (Number(balance.remainingDays) < days) {
+    if (!Array.isArray(dailyAllocations) || dailyAllocations.length === 0) {
       throw {
         status: 400,
-        message: 'Insufficient remaining leave balance',
+        message: 'dailyAllocations must contain at least one date allocation',
       };
     }
 
-    return leaveQueries.createLeaveRequest(organizationId, {
-      employeeId: employee.id,
-      leaveTypeId,
-      startDate,
-      endDate,
-      days,
-      reason: reason || null,
+    const seenDates = new Set();
+    let allocatedHalfDays = 0;
+
+    for (const allocation of dailyAllocations) {
+      if (!allocation || !isValidDate(allocation.date)) {
+        throw {
+          status: 400,
+          message: 'Every allocation must contain a valid YYYY-MM-DD date',
+        };
+      }
+
+      if (allocation.date < startDate || allocation.date > endDate) {
+        throw {
+          status: 400,
+          message: 'Allocation dates must be within the leave request date range',
+        };
+      }
+
+      if (seenDates.has(allocation.date)) {
+        throw {
+          status: 400,
+          message: 'Duplicate allocation dates are not allowed',
+        };
+      }
+
+      seenDates.add(allocation.date);
+
+      const allocationDays = Number(allocation.days);
+
+      if (![0.5, 1].includes(allocationDays)) {
+        throw {
+          status: 400,
+          message: 'Each daily allocation must be either 0.5 or 1 day',
+        };
+      }
+
+      allocatedHalfDays += allocationDays * 2;
+    }
+
+    if (allocatedHalfDays !== days * 2) {
+      throw {
+        status: 400,
+        message: 'The daily allocation total must equal the requested leave days',
+      };
+    }
+
+    const year = Number(startDate.slice(0, 4));
+
+    return withTransaction(async (client) => {
+      const balances = await leaveQueries.ensureLeaveBalances(
+        organizationId,
+        employee.id,
+        year,
+        client
+      );
+
+      const balance = balances.find((item) => item.leaveTypeId === leaveTypeId);
+
+      if (!balance) {
+        throw { status: 404, message: 'Leave type or balance not found' };
+      }
+
+      if (Number(balance.remainingDays) < days) {
+        throw {
+          status: 400,
+          message: 'Insufficient remaining leave balance',
+        };
+      }
+
+      const request = await leaveQueries.createLeaveRequest(
+        organizationId,
+        {
+          employeeId: employee.id,
+          leaveTypeId,
+          startDate,
+          endDate,
+          days,
+          reason: reason || null,
+        },
+        client
+      );
+
+      await leaveQueries.createLeaveDayAllocations(
+        organizationId,
+        employee.id,
+        request.id,
+        dailyAllocations,
+        client
+      );
+
+      return request;
     });
   });
 
@@ -201,23 +272,42 @@ export const cancelMyLeaveRequest = (organizationId, userId, requestId) =>
     return result;
   });
 
-// Manager sees direct reports; HR Admin sees the whole organization.
+// CEO sees Manager and HR Admin requests.
+// Managers see only direct-report Employee requests.
 export const getPendingLeaveRequests = (organizationId, userId, role) =>
   run(async () => {
-    if (role === 'hr_admin') {
-      return leaveQueries.listPendingLeaveRequests(organizationId);
+    if (!['org_admin', 'manager'].includes(role)) {
+      throw {
+        status: 403,
+        message: 'You are not allowed to view pending leave requests',
+      };
+    }
+
+    if (role === 'org_admin') {
+      return leaveQueries.listPendingLeaveRequests(organizationId, {
+        reviewerRole: role,
+      });
     }
 
     const manager = await getEmployee(organizationId, userId);
 
     return leaveQueries.listPendingLeaveRequests(organizationId, {
       managerId: manager.id,
+      reviewerRole: role,
     });
   });
 
-// Manager or HR Admin approves/rejects a request.
+// CEO approves Manager and HR Admin requests.
+// Managers approve only their direct-report Employee requests.
 export const reviewLeaveRequest = (organizationId, userId, role, requestId, { decision, note }) =>
   run(async () => {
+    if (!['org_admin', 'manager'].includes(role)) {
+      throw {
+        status: 403,
+        message: 'You are not allowed to review leave requests',
+      };
+    }
+
     const reviewer = await getEmployee(organizationId, userId);
     const id = validateRequestId(requestId);
 
@@ -241,29 +331,31 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
       };
     }
 
-    // Managers may only review requests belonging to direct reports.
-    if (role === 'manager' && request.employeeId !== undefined) {
-      const directReports = await employeeQueries.listDirectReports(organizationId, reviewer.id);
+    // CEO can review only Manager and HR Admin requests.
+    if (role === 'org_admin' && !['manager', 'hr_admin'].includes(request.employeeRole)) {
+      throw {
+        status: 403,
+        message: 'You can only review leave requests from Managers and HR Admins',
+      };
+    }
 
-      const isDirectReport = directReports.some((employee) => employee.id === request.employeeId);
-
-      if (!isDirectReport) {
-        throw {
-          status: 403,
-          message: 'You can only review leave requests from your direct reports',
-        };
-      }
+    // Managers can review only their own direct-report Employees.
+    if (
+      role === 'manager' &&
+      (request.employeeRole !== 'employee' || request.employeeManagerId !== reviewer.id)
+    ) {
+      throw {
+        status: 403,
+        message: 'You can only review leave requests from your direct-report employees',
+      };
     }
 
     return withTransaction(async (client) => {
       if (decision === 'approved') {
         const year = Number(String(request.startDate).slice(0, 4));
 
-        // Ensure the balance row exists within this transaction.
         await leaveQueries.ensureLeaveBalances(organizationId, request.employeeId, year, client);
 
-        // Lock the balance row to prevent concurrent approvals
-        // from spending the same remaining leave days.
         const balance = await leaveQueries.getLeaveBalanceForUpdate(
           organizationId,
           request.employeeId,
@@ -296,7 +388,6 @@ export const reviewLeaveRequest = (organizationId, userId, role, requestId, { de
         };
       }
 
-      // Notify the employee within the same transaction.
       if (request.employeeUserId) {
         await notificationQueries.createNotification(
           organizationId,
