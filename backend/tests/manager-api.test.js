@@ -260,8 +260,14 @@ test('Manager endpoints reject unauthenticated, employee and HR Admin callers', 
 // Feature 2: team attendance (live + history)
 // ---------------------------------------------------------------------------
 test('Manager sees live attendance only for their own direct reports', async () => {
-  assert.equal((await api('/api/attendance/start', { method: 'POST', token: aliceToken })).response.status, 201);
-  assert.equal((await api('/api/attendance/start', { method: 'POST', token: carolToken })).response.status, 201);
+  assert.equal(
+    (await api('/api/attendance/start', { method: 'POST', token: aliceToken })).response.status,
+    201
+  );
+  assert.equal(
+    (await api('/api/attendance/start', { method: 'POST', token: carolToken })).response.status,
+    201
+  );
 
   let { response, data } = await api('/api/manager/team/attendance/live', { token: managerToken });
 
@@ -282,7 +288,10 @@ test('Manager sees live attendance only for their own direct reports', async () 
 
   // The other manager only sees Carol.
   ({ data } = await api('/api/manager/team/attendance/live', { token: otherManagerToken }));
-  assert.deepEqual(data.members.map((m) => m.employeeId), [carol.id]);
+  assert.deepEqual(
+    data.members.map((m) => m.employeeId),
+    [carol.id]
+  );
 });
 
 test('Live attendance rejects an invalid date', async () => {
@@ -341,8 +350,17 @@ test('Manager cannot read attendance of someone outside their team', async () =>
 });
 
 test('Attendance history validates its filters', async () => {
-  for (const query of ['from=bad', 'to=2026-02-30', 'from=2026-05-02&to=2026-05-01', 'limit=0', 'limit=abc', 'employeeId=-1']) {
-    const { response } = await api(`/api/manager/team/attendance?${query}`, { token: managerToken });
+  for (const query of [
+    'from=bad',
+    'to=2026-02-30',
+    'from=2026-05-02&to=2026-05-01',
+    'limit=0',
+    'limit=abc',
+    'employeeId=-1',
+  ]) {
+    const { response } = await api(`/api/manager/team/attendance?${query}`, {
+      token: managerToken,
+    });
     assert.equal(response.status, 400, query);
   }
 
@@ -442,7 +460,14 @@ test('Manager sees team leave in every status and can review it', async () => {
     api('/api/leave/requests', {
       method: 'POST',
       token,
-      body: { leaveTypeId, startDate, endDate, days, reason: 'Test' },
+      body: {
+        leaveTypeId,
+        startDate,
+        endDate,
+        days,
+        dailyAllocations: [{ date: startDate, days }],
+        reason: 'Test',
+      },
     });
 
   const aliceToday = await submit(aliceToken, today, today, 1);
@@ -499,7 +524,9 @@ test('Manager sees team leave in every status and can review it', async () => {
   ({ data } = await api('/api/manager/team/leave?status=rejected', { token: managerToken }));
   assert.equal(data.count, 1);
 
-  ({ data } = await api(`/api/manager/team/leave?from=${today}&to=${today}`, { token: managerToken }));
+  ({ data } = await api(`/api/manager/team/leave?from=${today}&to=${today}`, {
+    token: managerToken,
+  }));
   assert.equal(data.count, 1, 'only Alice is out today');
 
   ({ data } = await api(`/api/manager/team/leave?employeeId=${bob.id}`, { token: managerToken }));
