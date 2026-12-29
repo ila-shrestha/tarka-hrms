@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiRequest } from "../../lib/api";
 import {
   formatDuration,
   useWorkSessions,
@@ -69,6 +70,7 @@ export function useDailyWorkLog() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(() => {
     if (!work.loaded) return;
@@ -201,14 +203,27 @@ export function useDailyWorkLog() {
     persist({ ...log, submissionStatus: "draft" }, "Draft saved on this device.");
   }, [log, persist]);
 
-  const submit = useCallback(() => {
+  const submit = useCallback(async () => {
     if (!log) return;
+    if (submitting) return;
     if (log.entries.some((entry) => !entry.title.trim())) {
       setError("Add a title to each task before submitting the log.");
       return;
     }
-    persist({ ...log, submissionStatus: "submitted" }, "Daily work log submitted.");
-  }, [log, persist]);
+    setSubmitting(true);
+    setError("");
+    try {
+      await apiRequest("/daily-logs/submit", {
+        method: "POST",
+        body: JSON.stringify({ date: log.date, entries: log.entries, blockers: log.blockers }),
+      });
+      persist({ ...log, submissionStatus: "submitted" }, "Daily work log submitted.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Daily work log could not be submitted.");
+    } finally {
+      setSubmitting(false);
+    }
+  }, [log, persist, submitting]);
 
   const updateSubmissionStatus = useCallback(
     (submissionStatus: SubmissionStatus) => {
@@ -259,6 +274,7 @@ export function useDailyWorkLog() {
     updateNotes,
     saveDraft,
     submit,
+    submitting,
     updateSubmissionStatus,
     retry,
   };

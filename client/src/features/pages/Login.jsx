@@ -9,6 +9,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 
 const workspaceByRole = {
+  org_admin: '/org-admin/settings',
   employee: '/employee/dashboard',
   manager: '/manager/dashboard',
   hr_admin: '/hr/dashboard',

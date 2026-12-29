@@ -137,12 +137,23 @@ function EmployeeDashboard({ employee, workspaceLabel = "Employee workspace" }) 
             <div className="dashboard-focus-side">
               <WorkTimer
                 isWorking={work.isWorking}
+                isOnBreak={work.isOnBreak}
                 startAt={work.startAt}
                 elapsed={work.currentDuration}
                 loading={!work.loaded}
                 onStart={work.startWork}
                 onEnd={endWork}
+                onStartBreak={work.startBreak}
+                onEndBreak={work.endBreak}
               />
+
+              <div className="manager-summary-list" aria-label="Productive time">
+                <div><span>Productive time completed</span><strong>{work.error ? "Unavailable" : `${(work.todayTotal / 3600).toFixed(2)} h`}</strong></div>
+                <div><span>Required target</span><strong>{work.settings ? `${Math.floor(work.settings.defaultTargetMinutes / 60)}h ${work.settings.defaultTargetMinutes % 60}m` : "Unavailable"}</strong></div>
+                <div><span>Remaining to target</span><strong>{work.settings && !work.error ? `${Math.floor(Math.max(0, work.settings.defaultTargetMinutes - work.todayTotal / 60) / 60)}h ${Math.floor(Math.max(0, work.settings.defaultTargetMinutes - work.todayTotal / 60) % 60)}m` : "Unavailable"}</strong></div>
+                <div><span>Workday status</span><strong>Unavailable from personal attendance API</strong></div>
+                {work.isOnBreak && <div><span>Break started</span><strong>{work.breakStartedAt ? new Date(work.breakStartedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Active"}</strong></div>}
+              </div>
 
               <div
                 className="dashboard-hours-area"
@@ -151,6 +162,7 @@ function EmployeeDashboard({ employee, workspaceLabel = "Employee workspace" }) 
                 <WorkStats
                   total={work.todayTotal}
                   loading={!work.loaded}
+                  unavailable={Boolean(work.error)}
                 />
               </div>
             </div>

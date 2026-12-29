@@ -157,3 +157,12 @@ export const getAssignmentStatusHistory = async (req, res) => {
     return handleError(res, error);
   }
 };
+
+export const deleteTask = async (req, res) => {
+  try {
+    await taskService.deleteTask(req.user.organizationId, Number(req.params.taskId), req.user.userId, req.user.role);
+    return res.status(200).json({ message: 'Task deleted successfully' });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};

@@ -1,12 +1,12 @@
 import { motion } from "motion/react";
-import { Activity, Play, Square, Timer } from "lucide-react";
+import { Activity, Coffee, Play, Square, Timer } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { formatDuration } from "../../hooks/useWorkSessions";
 
-export default function WorkTimer({ isWorking, startAt, elapsed, onStart, onEnd, loading }) {
+export default function WorkTimer({ isWorking, isOnBreak, startAt, elapsed, onStart, onEnd, onStartBreak, onEndBreak, loading }) {
   const progress = Math.min((elapsed / (8 * 3600)) * 100, 100);
   const radius = 102;
   const circumference = 2 * Math.PI * radius;
@@ -16,8 +16,8 @@ export default function WorkTimer({ isWorking, startAt, elapsed, onStart, onEnd,
       <div className="timer-card-heading">
         <div>
           <span className="eyebrow timer-eyebrow">TODAY’S FOCUS</span>
-          <h2>{isWorking ? "You’re on the clock" : "Make today count."}</h2>
-          <p>{isWorking ? "Your time is being recorded." : "Start a session when you’re ready to focus."}</p>
+          <h2>{isOnBreak ? "You’re on a break" : isWorking ? "You’re on the clock" : "Make today count."}</h2>
+          <p>{isOnBreak ? "Your break is recorded; productive time is paused." : isWorking ? "Your time is being recorded." : "Start a session when you’re ready to focus."}</p>
         </div>
         <span className="timer-icon"><Timer size={20} /></span>
       </div>
@@ -44,7 +44,7 @@ export default function WorkTimer({ isWorking, startAt, elapsed, onStart, onEnd,
         </TooltipProvider>
       </div>
       <div className="timer-controls">
-        {isWorking ? <Button variant="end" onClick={onEnd} disabled={loading}><Square size={16} fill="currentColor" /> End work</Button>
+        {isWorking ? <>{isOnBreak ? <Button variant="start" onClick={onEndBreak} disabled={loading}><Play size={16} fill="currentColor" /> End break</Button> : <Button variant="outline" onClick={onStartBreak} disabled={loading}><Coffee size={16} /> Start break</Button>}<Button variant="end" onClick={onEnd} disabled={loading}><Square size={16} fill="currentColor" /> End work</Button></>
           : <Button variant="start" onClick={onStart} disabled={loading}><Play size={17} fill="currentColor" /> Start work</Button>}
       </div>
       <p className="timer-started">{isWorking && startAt ? <><Activity size={14} /> Session started at {new Date(startAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</> : "Your start and end times are saved automatically."}</p>

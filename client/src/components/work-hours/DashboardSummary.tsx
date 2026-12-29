@@ -27,9 +27,9 @@ export default function DashboardSummary({ work }: DashboardSummaryProps) {
   const sessionsToday = work.completedCount + (work.isWorking ? 1 : 0);
   const items = [
     { label: "Tasks completed", value: tasksCompleted === null ? "—" : String(tasksCompleted), detail: "From today’s work log", icon: CheckCircle2, tone: "mint" },
-    { label: "Logged hours", value: formatDuration(work.todayTotal), detail: "Total recorded today", icon: Clock3, tone: "turquoise" },
-    { label: "Current session", value: work.isWorking ? formatDuration(work.currentDuration) : "—", detail: work.isWorking ? "In progress" : "Not started", icon: Timer, tone: "lime" },
-    { label: "Number of sessions", value: String(sessionsToday), detail: "Today", icon: Layers3, tone: "sand" },
+    { label: "Logged hours", value: work.error ? "—" : formatDuration(work.todayTotal), detail: work.error ? "Attendance unavailable" : "Total recorded today", icon: Clock3, tone: "turquoise" },
+    { label: "Current session", value: work.error ? "—" : work.isWorking ? formatDuration(work.currentDuration) : "—", detail: work.error ? "Attendance unavailable" : work.isWorking ? "In progress" : "Not started", icon: Timer, tone: "lime" },
+    { label: "Number of sessions", value: work.error ? "—" : String(sessionsToday), detail: work.error ? "Attendance unavailable" : "Today", icon: Layers3, tone: "sand" },
   ];
 
   return (

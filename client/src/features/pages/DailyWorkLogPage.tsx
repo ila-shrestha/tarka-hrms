@@ -205,7 +205,7 @@ export default function DailyWorkLogPage() {
             </div>
             <div className="daily-log-actions">
               <Button variant="outline" onClick={dailyLog.saveDraft}>Save Draft</Button>
-              <Button variant="start" onClick={dailyLog.submit}><Send size={15} /> Submit log</Button>
+              <Button variant="start" disabled={dailyLog.submitting} onClick={() => void dailyLog.submit()}><Send size={15} /> {dailyLog.submitting ? "Submitting…" : "Submit log"}</Button>
             </div>
           </footer>
         </>

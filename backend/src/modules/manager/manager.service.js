@@ -302,3 +302,8 @@ export const getTeamTasks = async (orgId, userId, filters = {}) => {
     overdue,
   });
 };
+
+export const getTeamDailyWorkLogs = async (orgId, userId) => {
+  const manager = await getManager(orgId, userId);
+  return managerQueries.listTeamDailyWorkLogs(orgId, manager.id);
+};

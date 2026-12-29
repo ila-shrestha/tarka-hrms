@@ -10,16 +10,17 @@ import { apiRequest } from "@/lib/api";
 import { useWorkSessions } from "@/hooks/useWorkSessions";
 import WorkTimer from "@/components/work-hours/WorkTimer";
 import WorkStats from "@/components/work-hours/WorkStats";
+import { readTaskDetails } from "@/lib/taskDetails";
 
 type TaskAssignment = {
-  assignment_id: number;
-  task_id: number;
+  assignmentId: number;
+  taskId: number;
   title: string;
   description?: string | null;
   priority: "low" | "medium" | "high";
-  due_date?: string | null;
+  dueDate?: string | null;
   status: "todo" | "in_progress" | "done";
-  created_by_name?: string | null;
+  createdByName?: string | null;
 };
 
 const statusLabel: Record<TaskAssignment["status"], string> = {
@@ -58,14 +59,14 @@ export default function MyTasksPage() {
   useEffect(() => { void loadTasks(); }, [loadTasks, retry]);
 
   async function updateStatus(task: TaskAssignment, status: TaskAssignment["status"]) {
-    setUpdating(task.assignment_id);
+    setUpdating(task.assignmentId);
     setError("");
     try {
-      await apiRequest(`/tasks/assignments/${task.assignment_id}/status`, {
+      await apiRequest(`/tasks/assignments/${task.assignmentId}/status`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
-      setTasks((current) => current.map((item) => item.assignment_id === task.assignment_id ? { ...item, status } : item));
+      setTasks((current) => current.map((item) => item.assignmentId === task.assignmentId ? { ...item, status } : item));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Task status could not be updated.");
     } finally {
@@ -90,10 +91,12 @@ export default function MyTasksPage() {
         <CardHeader className="my-tasks-card-heading"><div><CardTitle>Assigned work</CardTitle><CardDescription>Your task list is loaded from your account.</CardDescription></div><Badge variant="subtle">{loading ? "Loading" : `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`}</Badge></CardHeader>
         <CardContent className="my-tasks-list">
           {loading ? [0, 1, 2].map((item) => <Skeleton className="my-task-skeleton" key={item}/>) : tasks.length ? tasks.map((task) => (
-            <article className="my-task-row" key={task.assignment_id}>
+            <article className="my-task-row" key={task.assignmentId}>
+              {(() => { const details = readTaskDetails(task.description); return <>
               <span className={`my-task-status-icon${task.status === "done" ? " is-done" : ""}`} aria-hidden="true">{task.status === "done" ? <Check size={17}/> : <ListChecks size={17}/>}</span>
-              <div className="my-task-copy"><div className="my-task-title-row"><h2>{task.title}</h2><Badge variant={task.priority === "high" ? "destructive" : "subtle"}>{task.priority} priority</Badge></div>{task.description && <p>{task.description}</p>}<span><Clock3 size={13}/>Due {dueDateLabel(task.due_date)}{task.created_by_name ? ` · Assigned by ${task.created_by_name}` : ""}</span></div>
-              <div className="my-task-actions"><Badge variant={task.status === "done" ? "complete" : task.status === "in_progress" ? "active" : "subtle"}>{statusLabel[task.status]}</Badge>{task.status !== "done" && <Button size="sm" variant={task.status === "todo" ? "outline" : "start"} disabled={updating === task.assignment_id} onClick={() => void updateStatus(task, task.status === "todo" ? "in_progress" : "done")}>{updating === task.assignment_id ? "Saving…" : task.status === "todo" ? "Start task" : "Mark complete"}</Button>}</div>
+              <div className="my-task-copy"><div className="my-task-title-row"><h2>{details.projectName ? `${details.projectName} · ` : ""}{task.title}</h2><Badge variant={task.priority === "high" ? "destructive" : "subtle"}>{task.priority} priority</Badge></div>{details.description && <p>{details.description}</p>}{details.guidelines && <p><strong>Guidelines:</strong> {details.guidelines}</p>}<span><Clock3 size={13}/>Due {dueDateLabel(task.dueDate)}{task.createdByName ? ` · Assigned by ${task.createdByName}` : ""}</span></div>
+              <div className="my-task-actions"><Badge variant={task.status === "done" ? "complete" : task.status === "in_progress" ? "active" : "subtle"}>{statusLabel[task.status]}</Badge>{task.status !== "done" && <Button size="sm" variant={task.status === "todo" ? "outline" : "start"} disabled={updating === task.assignmentId} onClick={() => void updateStatus(task, task.status === "todo" ? "in_progress" : "done")}>{updating === task.assignmentId ? "Saving…" : task.status === "todo" ? "Start task" : "Mark complete"}</Button>}</div>
+              </>; })()}
             </article>
           )) : <div className="my-tasks-empty"><span><ListChecks size={22}/></span><strong>No tasks assigned</strong><p>Tasks assigned to your account will appear here.</p></div>}
         </CardContent>

@@ -32,13 +32,18 @@ const getEmployee = async (orgId, userId, db) => {
   return employee;
 };
 
-const validateTaskFields = ({ title, priority, dueDate }) => {
+const validateTaskFields = ({ title, priority, dueDate, projectName, description, guidelines }) => {
   if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
     fail(400, 'Task title is required');
   }
 
   if (title !== undefined && title.trim().length > 200) {
     fail(400, 'Task title cannot exceed 200 characters');
+  }
+
+  if (projectName !== undefined && projectName !== null && (typeof projectName !== 'string' || projectName.trim().length > 150)) fail(400, 'Project name must be 150 characters or fewer');
+  for (const [field, value] of [['description', description], ['guidelines', guidelines]]) {
+    if (value !== undefined && value !== null && typeof value !== 'string') fail(400, `${field} must be text`);
   }
 
   if (priority !== undefined && !['low', 'medium', 'high'].includes(priority)) {
@@ -120,17 +125,30 @@ export const createTask = (orgId, userId, role, data) =>
       fail(400, 'Task title is required');
     }
 
-    const employeeIds = validateEmployeeIds(data.employeeIds ?? []);
+    const accountIds = data.employeeUserIds === undefined ? null : validateEmployeeIds(data.employeeUserIds);
+    const requestedEmployeeIds = accountIds === null ? validateEmployeeIds(data.employeeIds ?? []) : null;
 
     return withTransaction(async (client) => {
       const creator = await getEmployee(orgId, userId, client);
 
+      const accountEmployees = accountIds === null ? null : await taskQueries.getActiveEmployeesByUserIds(orgId, accountIds, client);
+      if (accountIds && accountEmployees.length !== accountIds.length) {
+        fail(400, 'One or more selected login accounts are not active employees in this organization');
+      }
+      const employeeIds = accountEmployees ? accountEmployees.map(employee => employee.id) : requestedEmployeeIds;
       const assignees = await validateAssignees(orgId, employeeIds, { ...creator, role }, client);
       const task = await taskQueries.createTask(
         orgId,
         {
           title: data.title.trim(),
-          description: data.description?.trim() || null,
+          description: data.projectName !== undefined || data.guidelines !== undefined
+            ? JSON.stringify({
+                format: 'manager-task-details-v1',
+                projectName: data.projectName?.trim() || null,
+                description: data.description?.trim() || null,
+                guidelines: data.guidelines?.trim() || null,
+              })
+            : data.description?.trim() || null,
           priority: data.priority ?? 'medium',
           dueDate: data.dueDate ?? null,
           createdBy: creator.id,
@@ -333,4 +351,15 @@ export const getAssignmentStatusHistory = (orgId, assignmentId, userId, role) =>
     }
 
     return taskQueries.getAssignmentHistory(orgId, assignmentId);
+  });
+
+export const deleteTask = (orgId, taskId, userId, role) =>
+  run(async () => {
+    const creator = await getEmployee(orgId, userId);
+    await getManageableTask(orgId, taskId, creator, role);
+    return withTransaction(async (client) => {
+      const deleted = await taskQueries.deleteTask(orgId, taskId, client);
+      if (!deleted) fail(404, 'Task not found');
+      return deleted;
+    });
   });

@@ -13,6 +13,7 @@ import {
   getTeamLeaveRequests,
   getTeamLeaveBalances,
   getTeamTasks,
+  getTeamDailyWorkLogs,
   getTeamMemberDetail,
   getMemberAttendanceHistory,
 } from './manager.controller.js';
@@ -31,6 +32,7 @@ router.get('/team/attendance', getTeamAttendanceHistory);
 router.get('/team/leave', getTeamLeaveRequests);
 router.get('/team/leave-balances', getTeamLeaveBalances);
 router.get('/team/tasks', getTeamTasks);
+router.get('/team/daily-work-logs', getTeamDailyWorkLogs);
 
 // One team member.
 router.get('/team/:employeeId', getTeamMemberDetail);

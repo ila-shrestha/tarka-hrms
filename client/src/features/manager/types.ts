@@ -1,5 +1,5 @@
 export type TeamMember = {
-  id: number; fullName: string; employeeCode: string; department: string | null;
+  id: number; userId?: number | null; fullName: string; employeeCode: string; email?: string | null; department: string | null;
   jobTitle: string | null; status: string; email?: string | null; joinDate?: string | null;
 };
 export type LiveMember = {
@@ -20,8 +20,8 @@ export type Balance = {
   allocatedDays: number; usedDays: number; remainingDays: number; pendingDays: number;
 };
 export type Task = {
-  assignmentId: number; employeeId: number; employeeName: string; title: string;
-  description?: string | null; priority: string; dueDate: string | null; status: string; isOverdue: boolean;
+  assignmentId: number; taskId: number; employeeId: number; employeeName: string; employeeEmail?: string | null; title: string;
+  projectName?: string | null; guidelines?: string | null; description?: string | null; priority: string; dueDate: string | null; status: string; isOverdue: boolean;
 };
 export type TaskSummary = {
   totalTasks: number; doneTasks: number; inProgressTasks: number; todoTasks: number; completionRate: number | null;

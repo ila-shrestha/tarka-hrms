@@ -126,7 +126,7 @@ export function listTeamTaskAssignments(
     `SELECT a.id AS assignment_id, a.status, a.assigned_at, a.completed_at,
             t.id AS task_id, t.title, t.description, t.priority, t.due_date,
             (t.due_date IS NOT NULL AND t.due_date < CURRENT_DATE AND a.status <> 'done') AS is_overdue,
-            e.id AS employee_id, e.full_name AS employee_name,
+            e.id AS employee_id, e.full_name AS employee_name, eu.email AS employee_email,
             c.full_name AS created_by_name
        FROM task_assignments a
        JOIN tasks t
@@ -135,11 +135,15 @@ export function listTeamTaskAssignments(
        JOIN employees e
          ON e.id = a.employee_id
         AND e.organization_id = a.organization_id
+       LEFT JOIN users eu
+         ON eu.id = e.user_id
+        AND eu.organization_id = e.organization_id
        JOIN employees c
          ON c.id = t.created_by
         AND c.organization_id = t.organization_id
       WHERE a.organization_id = $1
         AND e.manager_id = $2
+        AND t.created_by = $2
         AND ($3::text IS NULL OR a.status = $3)
         AND ($4::int IS NULL OR a.employee_id = $4)
         AND (
@@ -152,6 +156,22 @@ export function listTeamTaskAssignments(
         )
       ORDER BY t.due_date NULLS LAST, t.id, e.full_name`,
     [orgId, managerId, status, employeeId, overdue],
+    db
+  );
+}
+
+export function listTeamDailyWorkLogs(orgId, managerId, db = pool) {
+  return many(
+    `SELECT l.id, l.log_date, l.entries, l.blockers, l.submission_status,
+            l.submitted_at, e.id AS employee_id, e.full_name AS employee_name
+       FROM employee_daily_work_logs l
+       JOIN employees e
+         ON e.id = l.employee_id AND e.organization_id = l.organization_id
+      WHERE l.organization_id = $1
+        AND e.manager_id = $2
+        AND l.submission_status = 'submitted'
+      ORDER BY l.submitted_at DESC, e.full_name`,
+    [orgId, managerId],
     db
   );
 }

@@ -38,10 +38,12 @@ export function listTasksForEmployee(orgId, employeeId, { status } = {}, db = po
   return many(
     `SELECT a.id AS assignment_id, a.status, a.assigned_at, a.completed_at,
             t.id AS task_id, t.title, t.description, t.priority, t.due_date,
-            t.created_by, c.full_name AS created_by_name
+            t.created_by, c.full_name AS created_by_name, r.name AS created_by_role
        FROM task_assignments a
        JOIN tasks t ON t.id = a.task_id AND t.organization_id = a.organization_id
        JOIN employees c ON c.id = t.created_by AND c.organization_id = t.organization_id
+       LEFT JOIN users creator_user ON creator_user.id = c.user_id AND creator_user.organization_id = c.organization_id
+       LEFT JOIN roles r ON r.id = creator_user.role_id
       WHERE a.organization_id = $1 AND a.employee_id = $2
         AND ($3::text IS NULL OR a.status = $3)
       ORDER BY t.due_date NULLS LAST, t.id`,
@@ -133,20 +135,35 @@ export async function updateTaskDetails(orgId, taskId, changes, db = pool) {
 // Manager view: tasks assigned to their direct reports.
 export function listTeamTaskProgress(orgId, managerEmployeeId, db = pool) {
   return many(
-    `SELECT DISTINCT p.*
+    `SELECT DISTINCT p.*, eu.email AS employee_email, a.employee_id
        FROM task_progress p
+       JOIN tasks t ON t.id = p.task_id AND t.organization_id = p.organization_id
        JOIN task_assignments a
          ON a.organization_id = p.organization_id
         AND a.task_id = p.task_id
        JOIN employees e
          ON e.id = a.employee_id
         AND e.organization_id = a.organization_id
+       LEFT JOIN users eu
+         ON eu.id = e.user_id
+        AND eu.organization_id = e.organization_id
       WHERE p.organization_id = $1
         AND e.manager_id = $2
       ORDER BY p.due_date NULLS LAST, p.task_id`,
     [orgId, managerEmployeeId],
     db
   );
+}
+
+export async function deleteTask(orgId, taskId, db = pool) {
+  await db.query(
+    `DELETE FROM task_status_history
+      WHERE organization_id = $1
+        AND assignment_id IN (SELECT id FROM task_assignments WHERE organization_id = $1 AND task_id = $2)`,
+    [orgId, taskId]
+  );
+  await db.query('DELETE FROM task_assignments WHERE organization_id = $1 AND task_id = $2', [orgId, taskId]);
+  return one('DELETE FROM tasks WHERE organization_id = $1 AND id = $2 RETURNING id', [orgId, taskId], db);
 }
 
 // Get an assignment and its task details for permission checks.
@@ -181,6 +198,18 @@ export function getActiveEmployeesByIds(orgId, employeeIds, db = pool) {
         AND id = ANY($2::int[])
         AND status = 'active'`,
     [orgId, employeeIds],
+    db
+  );
+}
+
+export function getActiveEmployeesByUserIds(orgId, userIds, db = pool) {
+  return many(
+    `SELECT id, manager_id, user_id
+       FROM employees
+      WHERE organization_id = $1
+        AND user_id = ANY($2::int[])
+        AND status = 'active'`,
+    [orgId, userIds],
     db
   );
 }

@@ -9,6 +9,7 @@ import {
   addTaskAssignments,
   updateMyTaskStatus,
   getAssignmentStatusHistory,
+  deleteTask,
 } from './tasks.controller.js';
 
 import {
@@ -52,6 +53,7 @@ router.get('/progress', authorizeRoles(...TASK_MANAGEMENT_ROLES), getTaskProgres
 router.get('/:taskId/assignees', authorizeRoles(...TASK_MANAGEMENT_ROLES), getTaskAssignees);
 
 router.patch('/:taskId', authorizeRoles(...TASK_MANAGEMENT_ROLES), editTask);
+router.delete('/:taskId', authorizeRoles(...TASK_MANAGEMENT_ROLES), deleteTask);
 
 router.post(
   '/:taskId/assignments',

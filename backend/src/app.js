@@ -11,6 +11,7 @@ import reportsRoutes from './modules/reports/reports.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
 import managerRoutes from './modules/manager/manager.routes.js';
 import organizationsSettingsRoutes from './modules/organizations/organizations-settings.routes.js';
+import dailyLogRoutes from './modules/daily-logs/daily-logs.routes.js';
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use('/api/manager', managerRoutes);
 
 // Organization productive-time settings
 app.use('/api/organizations', organizationsSettingsRoutes);
+app.use('/api/daily-logs', dailyLogRoutes);
 
 // Home route
 app.get('/', (req, res) => {

@@ -8,6 +8,12 @@ export interface WorkSession {
   durationSeconds: number;
 }
 
+export interface ProductiveSettings {
+  hoursRuleMode: string; defaultTargetMinutes: number; weekStartDay: number;
+  flexibleDayCutoffTime: string | null; workdayBoundary: string; defaultGraceMinutes: number;
+  timezone: string; maxSessionMinutes: number; correctionWindowDays: number; onDutyPolicy: string;
+}
+
 interface AttendanceRecord {
   id: string;
   startedAt: string;
@@ -44,6 +50,8 @@ function isSameDay(timestamp: number, reference: Date) {
 export function useWorkSessions() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [attendance, setAttendance] = useState<any>({ state: 'idle' });
+  const [settings, setSettings] = useState<ProductiveSettings | null>(null);
+  const [settingsError, setSettingsError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -59,17 +67,27 @@ export function useWorkSessions() {
 
       const tomorrow = getNextDay(new Date());
 
-      const [stateData, historyData] = await Promise.all([
+      const [stateResult, historyResult, settingsResult] = await Promise.allSettled([
         apiRequest('/attendance/state'),
         apiRequest(
           `/attendance/history?from=${encodeURIComponent(
             toApiDate(weekStart)
           )}&to=${encodeURIComponent(toApiDate(tomorrow))}&limit=200`
         ),
+        apiRequest('/organizations/productive-time-settings'),
       ]);
 
-      setAttendance(stateData.attendance || { state: 'idle' });
-      setRecords(historyData.history || []);
+      if (stateResult.status === 'rejected') throw stateResult.reason;
+      if (historyResult.status === 'rejected') throw historyResult.reason;
+      setAttendance(stateResult.value.attendance || { state: 'idle' });
+      setRecords(historyResult.value.history || []);
+      if (settingsResult.status === 'fulfilled') {
+        setSettings(settingsResult.value.settings || null);
+        setSettingsError('');
+      } else {
+        setSettings(null);
+        setSettingsError(settingsResult.reason?.message || 'Productive-time settings unavailable.');
+      }
       setNow(Date.now());
       setLoaded(true);
     } catch (err: any) {
@@ -96,7 +114,7 @@ export function useWorkSessions() {
 
   const startAt = toMilliseconds(attendance.startedAt);
 
-  const isWorking = attendance.state !== 'idle' && startAt !== null;
+  const isWorking = (attendance.state === 'working' || attendance.state === 'on_break') && startAt !== null;
 
   const currentDuration = useMemo(() => {
     if (!isWorking || !activeRecord) return 0;
@@ -188,12 +206,28 @@ export function useWorkSessions() {
     }
   }, [load, currentDuration]);
 
+  const runAttendanceAction = useCallback(async (path: string, message: string) => {
+    try {
+      setError('');
+      await apiRequest(path, { method: 'POST' });
+      setNotice(message);
+      await load();
+    } catch (err: any) {
+      setError(err.message || 'Attendance could not be updated.');
+      await load();
+    }
+  }, [load]);
+
   return {
     loaded,
     error,
     notice,
     dismissNotice: () => setNotice(''),
     isWorking,
+    isOnBreak: attendance.state === 'on_break',
+    breakStartedAt: attendance.breakStartedAt ? toMilliseconds(attendance.breakStartedAt) : null,
+    settings,
+    settingsError,
     startAt,
     now,
     allSessions: sessions,
@@ -204,6 +238,8 @@ export function useWorkSessions() {
     weekly,
     startWork,
     endWork,
+    startBreak: () => runAttendanceAction('/attendance/break/start', 'Break started.'),
+    endBreak: () => runAttendanceAction('/attendance/break/end', 'Break ended.'),
     retry: load,
   };
 }

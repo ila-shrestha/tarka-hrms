@@ -64,6 +64,11 @@ export const getTeamTasks = handle(
   'tasks'
 );
 
+export const getTeamDailyWorkLogs = handle(
+  (req) => managerService.getTeamDailyWorkLogs(...ctx(req)),
+  'dailyLogs'
+);
+
 // GET /api/manager/team/:employeeId
 export const getTeamMemberDetail = handle(
   (req) => managerService.getTeamMemberDetail(...ctx(req), memberId(req)),
