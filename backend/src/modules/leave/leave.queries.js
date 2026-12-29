@@ -134,6 +134,24 @@ export function createLeaveRequest(
   );
 }
 
+export function createLeaveDayAllocations(
+  orgId,
+  employeeId,
+  leaveRequestId,
+  dailyAllocations,
+  db = pool
+) {
+  return db.query(
+    `INSERT INTO leave_day_allocations
+       (organization_id, employee_id, leave_request_id, leave_date, days)
+     SELECT $1, $2, $3, allocation.date::date, allocation.days
+     FROM jsonb_to_recordset($4::jsonb)
+       AS allocation(date text, days numeric)
+     RETURNING *`,
+    [orgId, employeeId, leaveRequestId, JSON.stringify(dailyAllocations)]
+  );
+}
+
 // Approve or reject a PENDING request. Returns null if it is not pending (or not found).
 // Approving updates the balance automatically inside the database.
 export function reviewLeaveRequest(orgId, requestId, reviewerId, decision, note = null, db = pool) {

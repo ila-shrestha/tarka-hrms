@@ -87,7 +87,7 @@ export const getMyLeaveBalance = (organizationId, userId, requestedYear) =>
     return leaveQueries.ensureLeaveBalances(organizationId, employee.id, year);
   });
 
-// Employee submits a leave request.
+// Employee submits a leave request with explicit daily allocations.
 export const submitLeaveRequest = (organizationId, userId, data) =>
   run(async () => {
     const employee = await getEmployee(organizationId, userId);
@@ -96,32 +96,29 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
     const days = Number(data.days);
     const startDate = data.startDate;
     const endDate = data.endDate;
+    const dailyAllocations = data.dailyAllocations;
     const reason = data.reason == null ? null : String(data.reason).trim();
 
     if (!Number.isInteger(leaveTypeId) || leaveTypeId <= 0) {
       throw { status: 400, message: 'A valid leaveTypeId is required' };
     }
 
-    if (
-      typeof startDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-      Number.isNaN(Date.parse(`${startDate}T00:00:00Z`))
-    ) {
-      throw {
-        status: 400,
-        message: 'startDate must use YYYY-MM-DD format',
-      };
+    const isValidDate = (value) => {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+      }
+
+      const date = new Date(`${value}T00:00:00.000Z`);
+
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+
+    if (!isValidDate(startDate)) {
+      throw { status: 400, message: 'startDate must use a valid YYYY-MM-DD date' };
     }
 
-    if (
-      typeof endDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
-      Number.isNaN(Date.parse(`${endDate}T00:00:00Z`))
-    ) {
-      throw {
-        status: 400,
-        message: 'endDate must use YYYY-MM-DD format',
-      };
+    if (!isValidDate(endDate)) {
+      throw { status: 400, message: 'endDate must use a valid YYYY-MM-DD date' };
     }
 
     if (endDate < startDate) {
@@ -142,30 +139,104 @@ export const submitLeaveRequest = (organizationId, userId, data) =>
       };
     }
 
-    const year = Number(startDate.slice(0, 4));
-
-    const balances = await leaveQueries.ensureLeaveBalances(organizationId, employee.id, year);
-
-    const balance = balances.find((item) => item.leaveTypeId === leaveTypeId);
-
-    if (!balance) {
-      throw { status: 404, message: 'Leave type or balance not found' };
-    }
-
-    if (Number(balance.remainingDays) < days) {
+    if (!Array.isArray(dailyAllocations) || dailyAllocations.length === 0) {
       throw {
         status: 400,
-        message: 'Insufficient remaining leave balance',
+        message: 'dailyAllocations must contain at least one date allocation',
       };
     }
 
-    return leaveQueries.createLeaveRequest(organizationId, {
-      employeeId: employee.id,
-      leaveTypeId,
-      startDate,
-      endDate,
-      days,
-      reason: reason || null,
+    const seenDates = new Set();
+    let allocatedHalfDays = 0;
+
+    for (const allocation of dailyAllocations) {
+      if (!allocation || !isValidDate(allocation.date)) {
+        throw {
+          status: 400,
+          message: 'Every allocation must contain a valid YYYY-MM-DD date',
+        };
+      }
+
+      if (allocation.date < startDate || allocation.date > endDate) {
+        throw {
+          status: 400,
+          message: 'Allocation dates must be within the leave request date range',
+        };
+      }
+
+      if (seenDates.has(allocation.date)) {
+        throw {
+          status: 400,
+          message: 'Duplicate allocation dates are not allowed',
+        };
+      }
+
+      seenDates.add(allocation.date);
+
+      const allocationDays = Number(allocation.days);
+
+      if (![0.5, 1].includes(allocationDays)) {
+        throw {
+          status: 400,
+          message: 'Each daily allocation must be either 0.5 or 1 day',
+        };
+      }
+
+      allocatedHalfDays += allocationDays * 2;
+    }
+
+    if (allocatedHalfDays !== days * 2) {
+      throw {
+        status: 400,
+        message: 'The daily allocation total must equal the requested leave days',
+      };
+    }
+
+    const year = Number(startDate.slice(0, 4));
+
+    return withTransaction(async (client) => {
+      const balances = await leaveQueries.ensureLeaveBalances(
+        organizationId,
+        employee.id,
+        year,
+        client
+      );
+
+      const balance = balances.find((item) => item.leaveTypeId === leaveTypeId);
+
+      if (!balance) {
+        throw { status: 404, message: 'Leave type or balance not found' };
+      }
+
+      if (Number(balance.remainingDays) < days) {
+        throw {
+          status: 400,
+          message: 'Insufficient remaining leave balance',
+        };
+      }
+
+      const request = await leaveQueries.createLeaveRequest(
+        organizationId,
+        {
+          employeeId: employee.id,
+          leaveTypeId,
+          startDate,
+          endDate,
+          days,
+          reason: reason || null,
+        },
+        client
+      );
+
+      await leaveQueries.createLeaveDayAllocations(
+        organizationId,
+        employee.id,
+        request.id,
+        dailyAllocations,
+        client
+      );
+
+      return request;
     });
   });
 
